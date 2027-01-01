@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -29,6 +30,8 @@ namespace DMTool.Views
         private readonly DispatcherTimer _displayChange = new() { Interval = TimeSpan.FromMilliseconds(700) };
         private readonly DispatcherTimer _hintTimer = new() { Interval = TimeSpan.FromSeconds(5) };
         private readonly TaskCompletionSource _restored = new();
+
+        private const int PasteHotKey = 1;
 
         private bool _isFullscreen;
         private bool _pinChrome;
@@ -66,6 +69,9 @@ namespace DMTool.Views
             {
                 var source = (HwndSource)PresentationSource.FromVisual(this);
                 source.AddHook(OnWindowMessage);
+                // Gilt auch, wenn gerade ein anderes Programm im Vordergrund ist, und nur solange DM Tool läuft
+                if (!RegisterHotKey(source.Handle, PasteHotKey, 0x4003, 0x56)) // Strg+Alt+V, ohne Wiederholung
+                    ShowHint("Strg+Alt+V ist schon von einem anderen Programm belegt.");
             };
             Loaded += async (_, _) => await RestoreAsync();
             Closing += (_, _) =>
@@ -90,6 +96,8 @@ namespace DMTool.Views
             try
             {
                 var missing = await SessionStore.RestoreAsync(_session);
+                var inUse = _session.Draft.Images.Select(i => i.Path).Append(_session.Draft.Map?.Path ?? "").ToList();
+                if (missing.Count == 0) _ = Task.Run(() => IncomingImages.CleanUp(inUse));
                 if (missing.Count > 0) ShowHint("Nicht gefunden: " + string.Join(", ", missing));
             }
             finally
@@ -114,7 +122,37 @@ namespace DMTool.Views
                 _displayChange.Stop();
                 _displayChange.Start();
             }
+            else if (msg == 0x0312 && w.ToInt32() == PasteHotKey) // WM_HOTKEY
+            {
+                handled = true;
+                _ = PasteAsync(asMap: false);
+            }
             return IntPtr.Zero;
+        }
+
+        private async Task PasteAsync(bool asMap)
+        {
+            await _restored.Task;
+            try
+            {
+                await AcceptAsync(await IncomingImages.FromClipboardAsync(), asMap, "In der Zwischenablage ist kein Bild.");
+            }
+            catch (Exception ex)
+            {
+                ShowHint("Einfügen nicht möglich: " + ex.Message);
+            }
+        }
+
+        private async Task AcceptAsync(IncomingImages incoming, bool asMap, string nothingFound)
+        {
+            ShowHint("Bild wird geholt …");
+            var files = await incoming.SaveAsync();
+            if (!asMap) files = files.Where(MapDocument.IsImage).ToList();
+            _hintTimer.Stop();
+            UpdateUi();
+            if (files.Count == 0) ShowHint(nothingFound);
+            else if (asMap) await OpenMapAsync(files[0]);
+            else await AddImagesAsync(files);
         }
 
         /// <summary>Dateien von der Befehlszeile oder aus dem Explorer-Kontextmenü.</summary>
@@ -306,6 +344,9 @@ namespace DMTool.Views
                 case Key.Enter when ctrl && _session.IsPreparing: _session.Publish(); return;
                 case Key.O when ctrl: OpenMap_Click(this, e); return;
                 case Key.I when ctrl: AddImages_Click(this, e); return;
+                case Key.V when ctrl && !typing && !Keyboard.Modifiers.HasFlag(ModifierKeys.Alt):
+                    if (!_editor.IsDragging) _ = PasteAsync(asMap: Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+                    return;
                 case Key.Z when ctrl && !typing: if (editable) _session.Undo(); return;
                 case Key.Y when ctrl && !typing: if (editable) _session.Redo(); return;
                 case Key.D0 or Key.NumPad0 when ctrl: Stage.ResetZoom(); return;
@@ -573,7 +614,8 @@ namespace DMTool.Views
         private void OnDrag(object sender, DragEventArgs e)
         {
             var files = DroppedFiles(e);
-            bool map = files.Length == 1 && MapDocument.IsMap(files[0]), image = files.Any(MapDocument.IsImage);
+            bool other = files.Length == 0 && IncomingImages.MayContainImage(e.Data);
+            bool map = other || (files.Length == 1 && MapDocument.IsMap(files[0])), image = other || files.Any(MapDocument.IsImage);
             e.Handled = true;
             e.Effects = DragDropEffects.None;
             if (!map && !image) return;
@@ -598,9 +640,10 @@ namespace DMTool.Views
             e.Handled = true;
             bool left = e.GetPosition(DropZones).X < DropZones.ActualWidth / 2;
             DropZones.Visibility = Visibility.Collapsed;
-            var files = DroppedFiles(e);
-            if (left && files.Length == 1 && MapDocument.IsMap(files[0])) await OpenMapAsync(files[0]);
-            else if (!left) await AddImagesAsync(files.Where(MapDocument.IsImage).ToList());
+            if (left && DroppedFiles(e).Length > 1) return;
+            await AcceptAsync(IncomingImages.Read(e.Data), left, "Darin war kein lesbares Bild. Im Browser hilft „Bild kopieren“ und dann Strg+V.");
         }
+
+        [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
     }
 }

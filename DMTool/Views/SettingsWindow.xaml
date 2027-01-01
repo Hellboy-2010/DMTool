@@ -39,7 +39,7 @@
         </DockPanel>
 
         <Border Height="1" Background="{StaticResource Line}" Margin="0,16"/>
-        <CheckBox x:Name="ExplorerEntry" Content="„Sende an DM-Tool“ im Explorer anbieten"/>
+        <CheckBox x:Name="ExplorerEntry" Content="„Sende an DM-Tool“ im Explorer anbieten, solange DM Tool läuft"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
             <Button Content="Abbrechen" IsCancel="True" Style="{StaticResource Outlined}" Width="96"/>

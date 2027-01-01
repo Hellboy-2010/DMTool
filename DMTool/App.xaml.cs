@@ -25,7 +25,6 @@ namespace DMTool
             _settings = Settings.Load();
             if (_settings.InstallContextMenu)
             {
-                // Bei jedem Start, damit der Eintrag auch nach dem Verschieben der EXE stimmt
                 try { ExplorerMenu.Apply(true); }
                 catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Explorer-Eintrag: {ex.Message}"); }
             }
@@ -45,7 +44,12 @@ namespace DMTool
         protected override void OnExit(ExitEventArgs e)
         {
             // Eine weitere Instanz hat keine Einstellungen geladen und darf sie nicht überschreiben
-            _settings?.Save();
+            if (_settings != null)
+            {
+                _settings.Save();
+                try { ExplorerMenu.Apply(false); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Explorer-Eintrag: {ex.Message}"); }
+            }
             base.OnExit(e);
         }
     }

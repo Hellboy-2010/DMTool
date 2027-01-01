@@ -14,7 +14,7 @@ namespace DMTool.Core
     public static class SingleInstance
     {
         private const string MutexName = @"Local\DMTool.SingleInstance";
-        private const int ConnectTimeoutMs = 5000;
+        private const int ConnectTimeoutMs = 15000;
 
         // Pipe-Namen gelten rechnerweit, daher pro Windows-Sitzung eindeutig machen
         private static readonly string PipeName =

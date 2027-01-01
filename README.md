@@ -16,7 +16,7 @@ DMTool is a Windows application for game masters who use a TV or monitor as a ta
 - **Full screen** (F11): only the table, toolbars appear when the mouse touches the edge of the screen
 - **Black out** the table screen at any time (F8)
 - The table is saved automatically and restored on the next start
-- Explorer context menu "Sende an DM-Tool"
+- Images from anywhere: drag them from a folder or a browser, paste them from the clipboard, or use "Sende an DM-Tool" in the Explorer context menu while DMTool is running
 
 The user interface is in German.
 
@@ -47,6 +47,8 @@ Without a map the table screen stays transparent, so a map shown by another prog
 | F8 | Black out the table |
 | F11 / Tab | Full screen / show toolbars in full screen |
 | Ctrl+Enter | Send prepared changes to the table |
+| Ctrl+V / Ctrl+Shift+V | Paste as image / as map |
+| Ctrl+Alt+V | Paste as image while another program is active |
 | Ctrl+Z / Ctrl+Y | Undo / redo |
 | V, K, B, R, P, Z | Select, map, brush, rectangle, polygon, room |
 | X | Switch between revealing and covering |

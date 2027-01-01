@@ -17,7 +17,7 @@
                 <Grid>
                     <StackPanel Orientation="Horizontal">
                         <Button Content="Karte öffnen" Click="OpenMap_Click" ToolTip="Bild, Video oder Universal VTT (Strg+O)"/>
-                        <Button Content="Bilder hinzufügen" Click="AddImages_Click" ToolTip="Figuren, Handouts, Szenenbilder (Strg+I)"/>
+                        <Button Content="Bilder hinzufügen" Click="AddImages_Click" ToolTip="Figuren, Handouts, Szenenbilder (Strg+I). Kopierte Bilder mit Strg+V einfügen."/>
                         <Border Width="1" Background="{StaticResource Line}" Margin="8,12"/>
                         <Button x:Name="UndoButton" Style="{StaticResource IconButton}" Click="Undo_Click" ToolTip="Rückgängig (Strg+Z)"><Path Style="{StaticResource Icon}" Data="{StaticResource IconUndo}"/></Button>
                         <Button x:Name="RedoButton" Style="{StaticResource IconButton}" Click="Redo_Click" ToolTip="Wiederholen (Strg+Y)"><Path Style="{StaticResource Icon}" Data="{StaticResource IconRedo}"/></Button>
@@ -124,7 +124,7 @@
                 </DockPanel>
                 <Grid>
                     <TextBlock x:Name="NoImages" Margin="14,2,14,0" VerticalAlignment="Top" TextWrapping="Wrap" Foreground="{StaticResource TextDim}"
-                               Text="Noch keine Bilder. Dateien hierher ziehen oder im Explorer „Sende an DM-Tool“ wählen."/>
+                               Text="Noch keine Bilder. Aus einem Ordner oder dem Browser hierher ziehen, mit Strg+V einfügen oder im Explorer „Sende an DM-Tool“ wählen."/>
                     <ListBox x:Name="ImageList" Margin="6,0,2,6" SelectionChanged="ImageList_SelectionChanged">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="Padding" Value="8,4,4,4"/></Style>
