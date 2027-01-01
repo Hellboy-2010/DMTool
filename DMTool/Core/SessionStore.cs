@@ -20,7 +20,7 @@ namespace DMTool.Core
             public int FogWidth { get; set; }
             public int FogHeight { get; set; }
             public string? Fog { get; set; }
-            public List<bool> OpenDoors { get; set; } = new();
+            public List<bool> OpenPortals { get; set; } = new();
             public bool Blackout { get; set; }
             public bool Preparing { get; set; }
             public List<ImageState> Images { get; set; } = new();
@@ -50,7 +50,7 @@ namespace DMTool.Core
                 FogEnabled = scene.FogEnabled,
                 FogWidth = scene.Fog.Data.Width,
                 FogHeight = scene.Fog.Data.Height,
-                OpenDoors = scene.Map?.Vtt?.Doors.Select(d => d.IsOpen).ToList() ?? new(),
+                OpenPortals = scene.Map?.Vtt?.Doors.Select(d => d.IsOpen).ToList() ?? new(),
                 Blackout = session.IsBlackout,
                 Preparing = session.IsPreparing,
                 Images = scene.Images.Select(i => new ImageState { Path = i.Path, IsVisible = i.IsVisible, Pose = i.Pose }).ToList()
@@ -113,7 +113,7 @@ namespace DMTool.Core
             }
 
             if (map?.Vtt is { } vtt)
-                foreach (var (door, open) in vtt.Doors.Zip(state.OpenDoors)) door.IsOpen = open;
+                foreach (var (door, open) in vtt.Doors.Zip(state.OpenPortals)) door.IsOpen = open;
 
             FogLayer? fog = null;
             if (map != null || state.MapPath == null)
@@ -125,9 +125,10 @@ namespace DMTool.Core
             session.Batch(() =>
             {
                 session.Draft.StageHeight = state.StageHeight;
-                session.SetMap(map, map == null ? null : state.Placement, fog, state.FogEnabled);
+                session.SetMap(map, map == null ? default : state.Placement, fog, state.FogEnabled);
                 foreach (var i in images) session.Draft.Images.Add(i);
             });
+            session.ClearUndo();
             return missing;
         }
 

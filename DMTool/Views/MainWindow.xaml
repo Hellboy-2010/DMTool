@@ -79,6 +79,7 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Margin="14,10,8,12">
                     <DockPanel Height="28">
+                        <Button x:Name="RemoveMapButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="26" Foreground="{StaticResource TextDim}" Click="RemoveMap_Click" ToolTip="Karte entfernen"><Path Style="{StaticResource Icon}" Data="{StaticResource IconRemove}"/></Button>
                         <ToggleButton x:Name="MapEye" DockPanel.Dock="Right" Style="{StaticResource EyeToggle}" Click="MapEye_Click"/>
                         <TextBlock Text="Karte" Style="{StaticResource Heading}"/>
                     </DockPanel>
@@ -86,9 +87,12 @@
                     <StackPanel x:Name="MapOptions">
                         <DockPanel Margin="0,8,6,0">
                             <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="RotateMap_Click" ToolTip="Um 90° drehen"><Path Style="{StaticResource Icon}" Data="{StaticResource IconRotate}"/></Button>
+                            <ToggleButton x:Name="CropButton" Content="Ausschnitt ändern" Style="{StaticResource Outlined}" Margin="0,0,4,0" Click="Crop_Click" ToolTip="Karte verschieben und vergrößern (K)"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,6,6,0">
                             <UniformGrid Columns="2">
-                                <Button Content="Einpassen" Style="{StaticResource Outlined}" Margin="0,0,3,0" Padding="2,0" Click="FitMap_Click" ToolTip="Ganze Karte zeigen"/>
-                                <Button x:Name="InchButton" Content="1 Feld = 1 Zoll" Style="{StaticResource Outlined}" Margin="3,0,4,0" Padding="2,0" Click="InchScale_Click" ToolTip="Maßstab für Miniaturen"/>
+                                <Button Content="Ganze Karte" Style="{StaticResource Outlined}" Margin="0,0,3,0" Padding="2,0" Click="FitMap_Click" ToolTip="Karte so verkleinern, dass alles auf den Tisch passt"/>
+                                <Button x:Name="InchButton" Content="1 Feld = 1 Zoll" Style="{StaticResource Outlined}" Margin="3,0,0,0" Padding="2,0" Click="InchScale_Click" ToolTip="Maßstab für Miniaturen"/>
                             </UniformGrid>
                         </DockPanel>
                         <DockPanel Margin="0,8,6,0">
@@ -96,6 +100,7 @@
                             <TextBox x:Name="Columns" Width="44" Margin="8,0,10,0" LostKeyboardFocus="Columns_Commit" KeyDown="Columns_KeyDown"/>
                             <CheckBox x:Name="GridCheck" Content="Raster" VerticalAlignment="Center" Click="Grid_Click"/>
                         </DockPanel>
+                        <TextBlock x:Name="ScaleText" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,8,6,0"/>
                     </StackPanel>
                 </StackPanel>
                 <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource Line}"/>

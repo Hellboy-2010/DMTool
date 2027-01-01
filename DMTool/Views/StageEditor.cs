@@ -17,6 +17,7 @@ namespace DMTool.Views
 
         private static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(0xC8, 0x9B, 0x4A));
         private static readonly Brush Light = new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF0));
+        private static readonly Brush Surround = new SolidColorBrush(Color.FromArgb(0x90, 0x1B, 0x1C, 0x1D));
         private static readonly Brush Shade = new SolidColorBrush(Color.FromArgb(0xB0, 0, 0, 0));
         private static readonly Geometry EyeOff = Geometry.Parse((string)Application.Current.Resources["EyeOffData"]);
 
@@ -258,6 +259,16 @@ namespace DMTool.Views
             _session.PushPlacementUndo(before);
         }
 
+        /// <summary>Pfeiltasten: Karte um ein Feld versetzen.</summary>
+        public void NudgeMap(int dx, int dy)
+        {
+            if (_session.Draft.Map is not { } map) return;
+            var before = _session.Draft.Placement;
+            double step = before.Columns > 0 ? map.Width / before.Columns * before.Scale : 40;
+            _session.SetPlacement(before with { CenterX = before.CenterX - dx * step, CenterY = before.CenterY - dy * step });
+            _session.PushPlacementUndo(before);
+        }
+
         // ---- Nebel ----
 
         private Matrix StageToMask
@@ -310,7 +321,7 @@ namespace DMTool.Views
             if (door != null)
             {
                 door.IsOpen = !door.IsOpen;
-                Hint?.Invoke(door.IsOpen ? "Tür geöffnet" : "Tür geschlossen");
+                Hint?.Invoke((door.IsWindow ? "Fenster " : "Tür ") + (door.IsOpen ? "geöffnet" : "geschlossen"));
                 _session.Notify();
                 return;
             }
@@ -387,6 +398,16 @@ namespace DMTool.Views
         {
             if (!IsEnabled) return;
 
+            if (_view.ShowSurroundings)
+            {
+                var frame = new Rect(_view.ToView(new Point(0, 0)), _view.ToView(new Point(TableScene.StageWidth, _session.Draft.StageHeight)));
+                var outside = new CombinedGeometry(GeometryCombineMode.Exclude,
+                    new RectangleGeometry(new Rect(_view.RenderSize)), new RectangleGeometry(frame));
+                dc.DrawGeometry(Surround, null, outside);
+                dc.DrawRectangle(null, new Pen(Shade, 4), frame);
+                dc.DrawRectangle(null, new Pen(Light, 1.5), frame);
+            }
+
             foreach (var i in _session.Draft.Images)
             {
                 if (i.IsVisible) continue;
@@ -399,7 +420,7 @@ namespace DMTool.Views
                 {
                     var (a, b) = DoorLine(d);
                     dc.DrawLine(new Pen(Shade, 8) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, a, b);
-                    var pen = new Pen(d.IsOpen ? Light : Accent, d.IsOpen ? 2 : 4);
+                    var pen = new Pen(d.IsOpen || d.IsWindow ? Light : Accent, d.IsOpen || d.IsWindow ? 2 : 4);
                     if (d.IsOpen) pen.DashStyle = DashStyles.Dash;
                     dc.DrawLine(pen, a, b);
                 }

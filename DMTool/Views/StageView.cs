@@ -40,6 +40,8 @@ namespace DMTool.Views
         public bool IsTransparent { get; set; }
         public double FogOpacity { get; set; } = 1;
         public double EdgeMargin { get; set; }
+        /// <summary>Verkleinert den Tisch und zeigt auch, was von der Karte außerhalb liegt.</summary>
+        public bool ShowSurroundings { get; set; }
         public ImageSource? PendingFog { get; set; }
         /// <summary>Zeichnet Werkzeuge und Markierungen in Bildschirmkoordinaten.</summary>
         public Action<DrawingContext>? PaintOverlay { get; set; }
@@ -87,7 +89,7 @@ namespace DMTool.Views
         private void UpdateTransform()
         {
             double w = Math.Max(1, ActualWidth - 2 * EdgeMargin), h = Math.Max(1, ActualHeight - 2 * EdgeMargin);
-            ViewScale = Math.Min(w / TableScene.StageWidth, h / _scene.StageHeight) * _zoom;
+            ViewScale = Math.Min(w / TableScene.StageWidth, h / _scene.StageHeight) * _zoom * (ShowSurroundings ? 0.5 : 1);
             double sw = TableScene.StageWidth * ViewScale, sh = _scene.StageHeight * ViewScale;
 
             // Der Tisch lässt sich nicht aus dem Fenster schieben
@@ -99,7 +101,7 @@ namespace DMTool.Views
             m.Scale(ViewScale, ViewScale);
             m.Translate(Offset.X, Offset.Y);
             _stage.Transform = new MatrixTransform(m);
-            _stage.Clip = new RectangleGeometry(new Rect(0, 0, TableScene.StageWidth, _scene.StageHeight));
+            _stage.Clip = ShowSurroundings ? null : new RectangleGeometry(new Rect(0, 0, TableScene.StageWidth, _scene.StageHeight));
         }
 
         public void Refresh()

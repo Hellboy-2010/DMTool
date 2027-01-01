@@ -9,6 +9,7 @@ namespace DMTool.Core
     {
         public required Segment Line { get; init; }
         public bool IsOpen { get; set; }
+        public bool IsWindow { get; init; }
     }
 
     /// <summary>
@@ -69,10 +70,27 @@ namespace DMTool.Core
                 vtt.Doors.Add(new Door
                 {
                     Line = new Segment(Normalize(ReadPoint(bounds[0])), Normalize(ReadPoint(bounds[1]))),
-                    IsOpen = portal.TryGetProperty("closed", out var closed) && closed.ValueKind == JsonValueKind.False
+                    // Türen stehen mit closed = true in der Datei, Fenster mit false; beide sind anfangs zu
+                    IsWindow = portal.TryGetProperty("closed", out var closed) && closed.ValueKind == JsonValueKind.False
                 });
             }
             return vtt;
+        }
+
+        /// <summary>Mitte des bebauten Bereichs (0..1), sinnvoller Startpunkt auf großen Karten.</summary>
+        public Vec Focus
+        {
+            get
+            {
+                if (Walls.Count == 0) return new Vec(0.5, 0.5);
+                double minX = 1, minY = 1, maxX = 0, maxY = 0;
+                foreach (var w in Walls)
+                {
+                    minX = Math.Min(minX, Math.Min(w.A.X, w.B.X)); maxX = Math.Max(maxX, Math.Max(w.A.X, w.B.X));
+                    minY = Math.Min(minY, Math.Min(w.A.Y, w.B.Y)); maxY = Math.Max(maxY, Math.Max(w.A.Y, w.B.Y));
+                }
+                return new Vec((minX + maxX) / 2, (minY + maxY) / 2);
+            }
         }
 
         private static IEnumerable<JsonElement> Items(JsonElement root, string name) =>

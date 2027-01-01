@@ -193,6 +193,7 @@ namespace DMTool.Views
             Stage.FogOpacity = _settings.GmFogOpacity;
             Stage.PendingFog = _session.PendingFog;
             _editor.IsEnabled = !player;
+            Stage.ShowSurroundings = !player && _editor.Tool == Tool.Map && draft.Map != null;
             Stage.Scene = player ? _session.Live : draft;
             Stage.Opacity = player && _session.IsBlackout ? 0 : 1;
 
@@ -222,6 +223,9 @@ namespace DMTool.Views
             MapName.Text = draft.Map?.FileName ?? "Keine Karte geladen";
             MapOptions.Visibility = draft.Map != null ? Visibility.Visible : Visibility.Collapsed;
             MapEye.IsEnabled = draft.Map != null;
+            RemoveMapButton.Visibility = MapOptions.Visibility;
+            CropButton.IsChecked = _editor.Tool == Tool.Map;
+            ScaleText.Text = DescribeScale();
             MapEye.IsChecked = draft.Map != null && draft.Placement.IsVisible;
             InchButton.IsEnabled = draft.Placement.Columns > 0;
             GridCheck.IsEnabled = draft.Placement.Columns > 0;
@@ -239,6 +243,15 @@ namespace DMTool.Views
 
             UpdateStatus();
             _updating = false;
+        }
+
+        private string DescribeScale()
+        {
+            var p = _session.Draft.Placement;
+            if (_session.Draft.Map is not { } map || p.Columns <= 0) return "Für den Maßstab die Felder in der Breite eintragen.";
+            double field = map.Width / p.Columns * p.Scale;
+            string text = $"Auf dem Tisch: {TableScene.StageWidth / field:0.#} × {_session.Draft.StageHeight / field:0.#} Felder";
+            return UnitsPerInch > 0 ? $"{text}, 1 Feld = {field / UnitsPerInch:0.##} Zoll" : text;
         }
 
         private void UpdateStatus()
@@ -268,7 +281,7 @@ namespace DMTool.Views
         private static string HintFor(Tool tool) => tool switch
         {
             Tool.Select => "Bild ziehen zum Verschieben, Mausrad für die Größe, Umschalt+Mausrad zum Drehen",
-            Tool.Map => "Ziehen verschiebt die Karte, Mausrad ändert den Maßstab",
+            Tool.Map => "Der helle Rahmen ist der Spieltisch. Karte ziehen, Mausrad vergrößert, Pfeiltasten versetzen um ein Feld",
             Tool.Brush => "Rechte Maustaste macht das Gegenteil, Mausrad ändert die Pinselgröße",
             Tool.Rectangle => "Rechteck aufziehen, rechte Maustaste macht das Gegenteil",
             Tool.Polygon => "Ecken anklicken, Doppelklick schließt ab, rechte Maustaste bricht ab",
@@ -381,6 +394,10 @@ namespace DMTool.Views
                     case Key.P: _editor.Tool = Tool.Polygon; return;
                     case Key.Z when ToolRoom.IsEnabled: _editor.Tool = Tool.Room; return;
                     case Key.X: _editor.Reveals = !_editor.Reveals; UpdateUi(); return;
+                    case Key.Left when _editor.Tool == Tool.Map: _editor.NudgeMap(-1, 0); return;
+                    case Key.Right when _editor.Tool == Tool.Map: _editor.NudgeMap(1, 0); return;
+                    case Key.Up when _editor.Tool == Tool.Map: _editor.NudgeMap(0, -1); return;
+                    case Key.Down when _editor.Tool == Tool.Map: _editor.NudgeMap(0, 1); return;
                     case Key.Enter when _editor.Tool == Tool.Polygon: _editor.FinishPolygon(); return;
                     case Key.Delete when _editor.Selected != null: _session.RemoveImages(new[] { _editor.Selected }); return;
                     case Key.Space: return; // Leertaste + Ziehen verschiebt die Ansicht, soll aber keine Knöpfe auslösen
@@ -409,7 +426,7 @@ namespace DMTool.Views
             try
             {
                 var map = await MapDocument.LoadAsync(path);
-                _session.SetMap(map, fogEnabled: _settings.NewMapCovered ? true : null);
+                _session.SetMap(map, InitialPlacement(map), fogEnabled: _settings.NewMapCovered ? true : null);
                 if (map.HasWalls) _editor.Tool = Tool.Room;
             }
             catch (Exception ex)
@@ -421,6 +438,48 @@ namespace DMTool.Views
             {
                 Mouse.OverrideCursor = null;
             }
+        }
+
+        /// <summary>Ist die Größe von Feld und Tisch bekannt, gleich im echten Maßstab, sonst die ganze Karte.</summary>
+        private MapPlacement InitialPlacement(MapDocument map)
+        {
+            var fitted = _session.Fitted(map, 0) with { Columns = map.Vtt?.Columns ?? 0 };
+            return TrueScale(map, fitted) is { } scale ? _session.Scaled(map, fitted, scale, map.Vtt!.Focus) : fitted;
+        }
+
+        /// <summary>Tischeinheiten pro Zoll; 0, solange die Diagonale fehlt.</summary>
+        private double UnitsPerInch
+        {
+            get
+            {
+                double w = TableScene.StageWidth, h = _session.Draft.StageHeight;
+                return _settings.TableDiagonal > 0 ? Math.Sqrt(w * w + h * h) / _settings.TableDiagonal : 0;
+            }
+        }
+
+        private double? TrueScale(MapDocument map, MapPlacement p) =>
+            p.Columns > 0 && UnitsPerInch > 0 ? UnitsPerInch * p.Columns / map.Width : null;
+
+        /// <summary>Echter Maßstab; was gerade in der Tischmitte liegt, bleibt dort.</summary>
+        private void ApplyTrueScale()
+        {
+            if (_session.Draft.Map is not { } map || TrueScale(map, _session.Draft.Placement) is not { } scale) return;
+            var toMap = _session.Draft.MapMatrix;
+            toMap.Invert();
+            var center = toMap.Transform(new Point(TableScene.StageWidth / 2, _session.Draft.StageHeight / 2));
+            ChangePlacement(p => _session.Scaled(map, p, scale, new Vec(center.X / map.Width, center.Y / map.Height)));
+        }
+
+        private void RemoveMap_Click(object sender, RoutedEventArgs e)
+        {
+            _session.SetMap(null, default);
+            ShowHint("Karte entfernt. Strg+Z holt sie zurück.");
+        }
+
+        private void Crop_Click(object sender, RoutedEventArgs e)
+        {
+            _editor.Tool = _editor.Tool == Tool.Map ? Tool.Brush : Tool.Map;
+            Stage.Focus();
         }
 
         private void ShowError(string what, Exception ex) =>
@@ -445,17 +504,14 @@ namespace DMTool.Views
 
         private void InchScale_Click(object sender, RoutedEventArgs e)
         {
-            double diagonal = _settings.TableDiagonal;
-            if (diagonal <= 0)
+            if (_settings.TableDiagonal <= 0)
             {
                 MessageBox.Show(this, "Dafür muss DM Tool die Größe des Spieltischs kennen. Trage die Bildschirmdiagonale in den Einstellungen ein.",
                     "DM Tool", MessageBoxButton.OK, MessageBoxImage.Information);
                 OpenSettings();
-                if ((diagonal = _settings.TableDiagonal) <= 0) return;
+                return;
             }
-            double w = TableScene.StageWidth, h = _session.Draft.StageHeight;
-            double unitsPerInch = Math.Sqrt(w * w + h * h) / diagonal;
-            ChangePlacement(p => p with { Scale = unitsPerInch * p.Columns / _session.Draft.Map!.Width });
+            ApplyTrueScale();
         }
 
         private void Columns_KeyDown(object sender, KeyEventArgs e)
@@ -612,9 +668,11 @@ namespace DMTool.Views
 
         private void OpenSettings()
         {
+            double diagonal = _settings.TableDiagonal;
             new SettingsWindow(_settings) { Owner = this }.ShowDialog();
             _settings.Save();
             _table.Detect();
+            if (Math.Abs(_settings.TableDiagonal - diagonal) > 0.01) ApplyTrueScale();
             UpdateUi();
         }
 

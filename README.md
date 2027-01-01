@@ -11,7 +11,7 @@ DMTool is a Windows application for game masters who use a TV or monitor as a ta
 - **Fog of war**: brush, rectangle and polygon, each for revealing and covering, with undo. The fog is solid for the players and adjustable for you
 - **Maps**: images, videos and Universal VTT files (`.dd2vtt`, `.uvtt`, `.df2vtt`), for example exported from Dungeon Alchemist
 - **Rooms and doors**: with Universal VTT maps, one click reveals a whole room; open doors connect rooms
-- **True scale**: one grid square equals one inch on the table, for miniatures
+- **True scale**: with the screen diagonal entered in the settings, Universal VTT maps open with one grid square equal to one inch. Larger maps show a section that you move with the map tool (K)
 - **Images** such as tokens and handouts: move, scale and rotate them in the view, and use the eye icon to decide what the players see. Images lie on top of the fog
 - **Full screen** (F11): only the table, toolbars appear when the mouse touches the edge of the screen
 - **Black out** the table screen at any time (F8)

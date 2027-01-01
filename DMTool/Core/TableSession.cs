@@ -151,28 +151,55 @@ namespace DMTool.Core
 
         // ---- Karte ----
 
-        /// <summary>Legt eine neue Karte auf den Tisch, passend eingepasst und mit frischem Nebel.</summary>
-        public void SetMap(MapDocument? map, MapPlacement? placement = null, FogLayer? fog = null, bool? fogEnabled = null)
+        /// <summary>Legt eine andere Karte (oder keine) auf den Tisch, mit frischem Nebel. Lässt sich rückgängig machen.</summary>
+        public void SetMap(MapDocument? map, MapPlacement placement, FogLayer? fog = null, bool? fogEnabled = null)
+        {
+            var old = (Draft.Map, Draft.Placement, Draft.Fog, Draft.FogEnabled);
+            var now = (map, placement,
+                fog ?? FogLayer.For(map?.Width ?? TableScene.StageWidth, map?.Height ?? Draft.StageHeight),
+                fogEnabled ?? Draft.FogEnabled);
+            ClearUndo();
+            Apply(now);
+            PushUndo(() => Apply(old), () => Apply(now));
+        }
+
+        private void Apply((MapDocument? Map, MapPlacement Placement, FogLayer Fog, bool FogEnabled) state)
         {
             _suspend = true;
-            Draft.Map = map;
-            Draft.Placement = placement ?? (map == null ? default : Fitted(map, 0) with { Columns = map.Vtt?.Columns ?? 0 });
-            Draft.Fog = fog ?? FogLayer.For(map?.Width ?? TableScene.StageWidth, map?.Height ?? Draft.StageHeight);
-            if (fogEnabled is { } enabled) Draft.FogEnabled = enabled;
+            (Draft.Map, Draft.Placement, Draft.Fog, Draft.FogEnabled) = state;
             if (_isPreparing) _fogPending = true;
             else Live.Fog = Draft.Fog.Clone();
             PendingFog = null;
             _suspend = false;
-            ClearUndo();
             Notify();
         }
 
+        /// <summary>Ganze Karte sichtbar.</summary>
         public MapPlacement Fitted(MapDocument map, int rotation)
         {
             bool upright = rotation % 180 == 0;
             double w = upright ? map.Width : map.Height, h = upright ? map.Height : map.Width;
             double scale = Math.Min(TableScene.StageWidth / w, Draft.StageHeight / h);
             return new MapPlacement(TableScene.StageWidth / 2, Draft.StageHeight / 2, scale, rotation, true, 0, false);
+        }
+
+        /// <summary>Karte in gegebener Vergrößerung; <paramref name="focus"/> (0..1) liegt in der Tischmitte, ohne leere Ränder zu zeigen.</summary>
+        public MapPlacement Scaled(MapDocument map, MapPlacement p, double scale, Vec focus)
+        {
+            var offset = new Vector((0.5 - focus.X) * map.Width * scale, (0.5 - focus.Y) * map.Height * scale);
+            var turn = Matrix.Identity;
+            turn.Rotate(p.Rotation);
+            offset = turn.Transform(offset);
+
+            bool upright = p.Rotation % 180 == 0;
+            double w = (upright ? map.Width : map.Height) * scale, h = (upright ? map.Height : map.Width) * scale;
+            double spareX = Math.Max(0, (w - TableScene.StageWidth) / 2), spareY = Math.Max(0, (h - Draft.StageHeight) / 2);
+            return p with
+            {
+                Scale = scale,
+                CenterX = TableScene.StageWidth / 2 + Math.Clamp(offset.X, -spareX, spareX),
+                CenterY = Draft.StageHeight / 2 + Math.Clamp(offset.Y, -spareY, spareY)
+            };
         }
 
         public void SetPlacement(MapPlacement placement)
@@ -318,7 +345,7 @@ namespace DMTool.Core
             Notify();
         }
 
-        private void ClearUndo()
+        public void ClearUndo()
         {
             _undo.Clear();
             _redo.Clear();
