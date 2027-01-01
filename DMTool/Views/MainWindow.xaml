@@ -4,16 +4,16 @@
         xmlns:v="clr-namespace:DMTool.Views"
         Title="DM Tool" Width="1280" Height="800" MinWidth="960" MinHeight="560"
         WindowStartupLocation="CenterScreen" Background="{StaticResource Panel}" Foreground="{StaticResource Text}"
-        FontFamily="Segoe UI" FontSize="12" UseLayoutRounding="True" AllowDrop="True">
+        FontFamily="{StaticResource UiFont}" FontSize="12.5" UseLayoutRounding="True" AllowDrop="True">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="ShowIf"/>
     </Window.Resources>
-    <Grid x:Name="Root" Background="{StaticResource Panel}">
+    <Grid x:Name="Root" Background="{StaticResource Canvas}">
         <v:StageView x:Name="Stage" EdgeMargin="16" Focusable="True" FocusVisualStyle="{x:Null}"/>
 
         <!-- Leiste oben -->
         <StackPanel x:Name="TopChrome" VerticalAlignment="Top">
-            <Border Background="{StaticResource Bar}" Height="44" Padding="8,0">
+            <Border Background="{StaticResource Bar}" Height="48" Padding="8,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
                 <Grid>
                     <StackPanel Orientation="Horizontal">
                         <Button Content="Karte öffnen" Click="OpenMap_Click" ToolTip="Bild, Video oder Universal VTT (Strg+O)"/>
@@ -39,12 +39,13 @@
                         <ToggleButton x:Name="BlackoutButton" Content="Tisch schwarz" Click="Blackout_Click" ToolTip="Spieltisch sofort schwarz schalten (F8)"/>
                         <Button Style="{StaticResource IconButton}" Click="Fullscreen_Click" ToolTip="Vollbild (F11)"><Path Style="{StaticResource Icon}" Data="{StaticResource IconFullscreen}"/></Button>
                         <Button Style="{StaticResource IconButton}" Click="Settings_Click" ToolTip="Einstellungen"><Path Style="{StaticResource Icon}" Data="{StaticResource IconSettings}"/></Button>
+                        <Button Style="{StaticResource IconButton}" Click="Help_Click" ToolTip="Hilfe (F1)"><Path Style="{StaticResource Icon}" Data="{StaticResource IconHelp}"/></Button>
                     </StackPanel>
                 </Grid>
             </Border>
-            <Border Background="{StaticResource Panel}" Height="36" Padding="54,0,12,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1">
+            <Border Style="{StaticResource FloatingBar}" Height="40" HorizontalAlignment="Left" Margin="68,12,300,0" Padding="6,0,14,0">
                 <DockPanel LastChildFill="True">
-                    <StackPanel x:Name="FogOptions" Orientation="Horizontal" Margin="0,0,16,0">
+                    <StackPanel x:Name="FogOptions" Orientation="Horizontal" Margin="0,0,14,0">
                         <Border Style="{StaticResource SegmentFrame}">
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton x:Name="RevealMode" Content="Aufdecken" Style="{StaticResource Segment}" Click="FogMode_Click"/>
@@ -56,14 +57,14 @@
                             <Slider x:Name="BrushSize" Minimum="10" Maximum="600" Width="130" Margin="8,0" VerticalAlignment="Center" ValueChanged="BrushSize_Changed"/>
                         </StackPanel>
                     </StackPanel>
-                    <TextBlock x:Name="ToolHint" Style="{StaticResource Dim}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="ToolHint" Margin="8,0,0,0" Style="{StaticResource Dim}" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
             </Border>
         </StackPanel>
 
         <!-- Werkzeuge links -->
-        <Border x:Name="LeftChrome" Width="46" HorizontalAlignment="Left" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
-            <StackPanel Margin="0,6" HorizontalAlignment="Center">
+        <Border x:Name="LeftChrome" Style="{StaticResource FloatingBar}" Width="46" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <StackPanel Margin="0,5,0,1" HorizontalAlignment="Center">
                 <RadioButton x:Name="ToolSelect" Tag="Select" Style="{StaticResource ToolButton}" Click="Tool_Click" ToolTip="Bilder auswählen und bewegen (V)"><Path Style="{StaticResource Icon}" Data="{StaticResource IconSelect}"/></RadioButton>
                 <RadioButton x:Name="ToolMap" Tag="Map" Style="{StaticResource ToolButton}" Click="Tool_Click" ToolTip="Karte verschieben und skalieren (K)"><Path Style="{StaticResource Icon}" Data="{StaticResource IconMove}"/></RadioButton>
                 <Border Height="1" Background="{StaticResource Line}" Margin="6,4,6,8"/>
@@ -152,7 +153,7 @@
         </Border>
 
         <!-- Statuszeile: Was sehen die Spieler gerade? -->
-        <Border x:Name="BottomChrome" Height="28" VerticalAlignment="Bottom" Background="{StaticResource Bar}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="12,0">
+        <Border x:Name="BottomChrome" Height="28" VerticalAlignment="Bottom" Background="{StaticResource Bar}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="14,0">
             <DockPanel>
                 <TextBlock x:Name="ScreenText" DockPanel.Dock="Right" Style="{StaticResource Dim}" Margin="16,0,0,0"/>
                 <Control x:Name="StatusEye" Focusable="False" Foreground="{StaticResource Text}" Margin="0,0,8,0" VerticalAlignment="Center">
@@ -165,20 +166,20 @@
         </Border>
 
         <!-- Hinweis im Vollbild, solange der Tisch schwarz ist oder Änderungen offen sind -->
-        <Border x:Name="Notice" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18" Padding="12,6" Background="#E01E1F20" CornerRadius="2" Visibility="Collapsed" IsHitTestVisible="False">
+        <Border x:Name="Notice" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18" Padding="14,8" Style="{StaticResource FloatingBar}" Visibility="Collapsed" IsHitTestVisible="False">
             <TextBlock x:Name="NoticeText"/>
         </Border>
 
         <!-- Ablageflächen beim Hereinziehen von Dateien -->
         <Grid x:Name="DropZones" Background="#D0141516" Visibility="Collapsed">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <Border x:Name="DropMap" Margin="40,40,10,40" BorderBrush="{StaticResource TextDim}" BorderThickness="1" Background="{StaticResource Panel}">
+            <Border x:Name="DropMap" Margin="40,40,10,40" BorderBrush="{StaticResource TextDim}" BorderThickness="1" CornerRadius="8" Background="{StaticResource Panel}">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                     <TextBlock Text="Als Karte öffnen" FontSize="18" HorizontalAlignment="Center"/>
                     <TextBlock x:Name="DropMapHint" Text="Liegt unter dem Nebel und ersetzt die jetzige Karte" Style="{StaticResource Dim}" Margin="0,6,0,0"/>
                 </StackPanel>
             </Border>
-            <Border x:Name="DropImage" Grid.Column="1" Margin="10,40,40,40" BorderBrush="{StaticResource TextDim}" BorderThickness="1" Background="{StaticResource Panel}">
+            <Border x:Name="DropImage" Grid.Column="1" Margin="10,40,40,40" BorderBrush="{StaticResource TextDim}" BorderThickness="1" CornerRadius="8" Background="{StaticResource Panel}">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                     <TextBlock Text="Als Bild hinzufügen" FontSize="18" HorizontalAlignment="Center"/>
                     <TextBlock Text="Figur, Handout oder Szenenbild über dem Nebel" Style="{StaticResource Dim}" Margin="0,6,0,0"/>

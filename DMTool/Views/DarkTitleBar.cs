@@ -9,8 +9,10 @@ namespace DMTool.Views
     {
         public static void Apply(Window window) => window.SourceInitialized += (_, _) =>
         {
-            int on = 1;
-            DwmSetWindowAttribute(new WindowInteropHelper(window).Handle, 20, ref on, 4); // DWMWA_USE_IMMERSIVE_DARK_MODE
+            var handle = new WindowInteropHelper(window).Handle;
+            int on = 1, bar = 0x282624; // Farbe der oberen Leiste (BGR)
+            DwmSetWindowAttribute(handle, 20, ref on, 4);  // DWMWA_USE_IMMERSIVE_DARK_MODE
+            DwmSetWindowAttribute(handle, 35, ref bar, 4); // DWMWA_CAPTION_COLOR, ab Windows 11
         };
 
         [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);

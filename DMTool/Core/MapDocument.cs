@@ -16,6 +16,9 @@ namespace DMTool.Core
         public static readonly string[] VideoExtensions = { ".mp4", ".webm", ".wmv" };
         public static readonly string[] VttExtensions = { ".dd2vtt", ".uvtt", ".df2vtt" };
 
+        private const long MaxFileSize = 500L * 1024 * 1024;
+        private const long MaxPixels = 600_000_000; // rund 24000 x 24000
+
         private MediaPlayer? _player;
 
         public required string Path { get; init; }
@@ -37,6 +40,7 @@ namespace DMTool.Core
 
             return await Task.Run(() =>
             {
+                if (new FileInfo(path).Length > MaxFileSize) throw new InvalidDataException("Die Datei ist größer als 500 MB.");
                 UniversalVtt? vtt = null;
                 byte[] bytes;
                 if (UniversalVtt.IsVttFile(path))
@@ -59,6 +63,7 @@ namespace DMTool.Core
         {
             var frame = BitmapDecoder.Create(new MemoryStream(bytes), BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
             int width = frame.PixelWidth, height = frame.PixelHeight;
+            if ((long)width * height > MaxPixels) throw new InvalidDataException($"Das Bild ist mit {width} × {height} Pixeln zu groß.");
 
             var image = new BitmapImage();
             image.BeginInit();

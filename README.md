@@ -18,7 +18,7 @@ DMTool is a Windows application for game masters who use a TV or monitor as a ta
 - The table is saved automatically and restored on the next start
 - Images from anywhere: drag them from a folder or a browser, paste them from the clipboard, or use "Sende an DM-Tool" in the Explorer context menu while DMTool is running
 
-The user interface is in German.
+The user interface and the built-in help (F1) are in German.
 
 ## System Requirements
 
@@ -47,6 +47,7 @@ Settings > "Einrichten" places a small browser extension in a folder and explain
 
 | Key | Action |
 |---|---|
+| F1 | Help |
 | F7 | Show exactly what the players see |
 | F8 | Black out the table |
 | F11 / Tab | Full screen / show toolbars in full screen |
@@ -62,8 +63,8 @@ Settings > "Einrichten" places a small browser extension in a folder and explain
 ## Building from Source
 
 ### Prerequisites
-- Visual Studio 2022 or later
-- .NET 8.0 SDK
+- Visual Studio 2026 or later
+- .NET 10 SDK
 
 ### Steps
 1. Clone the repository
@@ -77,6 +78,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Acknowledgments
 
+- Created by Robert Bladowski with the help of an AI (Claude Opus by Anthropic)
 - Built using WPF (Windows Presentation Foundation)
 
 ## Contributing

@@ -18,6 +18,8 @@ namespace DMTool.Core
     /// </summary>
     public sealed class UniversalVtt
     {
+        private const int MaxSegments = 50000;
+
         public required byte[] Image { get; init; }
         public required double Columns { get; init; }
         public required double Rows { get; init; }
@@ -55,27 +57,34 @@ namespace DMTool.Core
             foreach (var line in Items(root, "line_of_sight"))
             {
                 if (line.ValueKind != JsonValueKind.Array) continue;
+                if (vtt.Walls.Count > MaxSegments) throw new InvalidDataException("Die Datei enthält ungewöhnlich viele Wände.");
                 Vec? previous = null;
                 foreach (var point in line.EnumerateArray())
                 {
                     var p = Normalize(ReadPoint(point));
-                    if (previous is { } q) vtt.Walls.Add(new Segment(q, p));
+                    if (previous is { } q && IsPlausible(q) && IsPlausible(p)) vtt.Walls.Add(new Segment(q, p));
                     previous = p;
                 }
             }
 
             foreach (var portal in Items(root, "portals"))
             {
+                if (vtt.Doors.Count > MaxSegments) break;
                 if (!portal.TryGetProperty("bounds", out var bounds) || bounds.ValueKind != JsonValueKind.Array || bounds.GetArrayLength() < 2) continue;
+                var line = new Segment(Normalize(ReadPoint(bounds[0])), Normalize(ReadPoint(bounds[1])));
+                if (!IsPlausible(line.A) || !IsPlausible(line.B)) continue;
                 vtt.Doors.Add(new Door
                 {
-                    Line = new Segment(Normalize(ReadPoint(bounds[0])), Normalize(ReadPoint(bounds[1]))),
+                    Line = line,
                     // Türen stehen mit closed = true in der Datei, Fenster mit false; beide sind anfangs zu
                     IsWindow = portal.TryGetProperty("closed", out var closed) && closed.ValueKind == JsonValueKind.False
                 });
             }
             return vtt;
         }
+
+        // Beschädigte oder präparierte Dateien könnten sonst mit riesigen Koordinaten die App lahmlegen
+        private static bool IsPlausible(Vec p) => p.X is > -2 and < 3 && p.Y is > -2 and < 3;
 
         /// <summary>Mitte des bebauten Bereichs (0..1), sinnvoller Startpunkt auf großen Karten.</summary>
         public Vec Focus

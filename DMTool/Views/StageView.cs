@@ -12,7 +12,7 @@ namespace DMTool.Views
     /// </summary>
     public sealed class StageView : FrameworkElement
     {
-        private static readonly Brush SurroundBrush = Frozen(Color.FromRgb(0x1B, 0x1C, 0x1D));
+        private static readonly Brush SurroundBrush = Frozen(Color.FromRgb(0x14, 0x15, 0x16));
         private static readonly Brush HiddenOutline = Frozen(Color.FromArgb(0xC0, 0xD8, 0xD8, 0xD8));
 
         private static readonly Pen EdgePen = new(Brushes.Black, 4);

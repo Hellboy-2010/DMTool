@@ -3,14 +3,17 @@
                     xmlns:s="clr-namespace:System;assembly=System.Runtime">
 
     <!-- Farben: neutrales Grau, eine Akzentfarbe für alles, was noch nicht beim Spieler ist -->
-    <SolidColorBrush x:Key="Bar" Color="#2D2E30"/>
-    <SolidColorBrush x:Key="Panel" Color="#262728"/>
-    <SolidColorBrush x:Key="Field" Color="#1E1F20"/>
-    <SolidColorBrush x:Key="Line" Color="#3C3D40"/>
-    <SolidColorBrush x:Key="Hover" Color="#3A3B3E"/>
-    <SolidColorBrush x:Key="Pressed" Color="#4B4D51"/>
-    <SolidColorBrush x:Key="Text" Color="#DEDEDE"/>
-    <SolidColorBrush x:Key="TextDim" Color="#9A9B9E"/>
+    <SolidColorBrush x:Key="Bar" Color="#242628"/>
+    <SolidColorBrush x:Key="Panel" Color="#242628"/>
+    <SolidColorBrush x:Key="Field" Color="#1A1B1D"/>
+    <SolidColorBrush x:Key="Line" Color="#35383B"/>
+    <SolidColorBrush x:Key="Hover" Color="#313437"/>
+    <SolidColorBrush x:Key="Pressed" Color="#3F4347"/>
+    <SolidColorBrush x:Key="Text" Color="#E6E5E2"/>
+    <SolidColorBrush x:Key="TextDim" Color="#A0A19F"/>
+    <SolidColorBrush x:Key="Canvas" Color="#141516"/>
+    <SolidColorBrush x:Key="Floating" Color="#F22A2C2F"/>
+    <SolidColorBrush x:Key="FloatingEdge" Color="#44484C"/>
     <SolidColorBrush x:Key="Accent" Color="#C89B4A"/>
     <SolidColorBrush x:Key="AccentText" Color="#1B1710"/>
 
@@ -29,6 +32,7 @@
     <Geometry x:Key="IconFullscreen">M3.5,7.5 V3.5 H7.5 M12.5,3.5 H16.5 V7.5 M16.5,12.5 V16.5 H12.5 M7.5,16.5 H3.5 V12.5</Geometry>
     <Geometry x:Key="IconSettings">M3,6 H8 M12,6 H17 M8,4 H12 V8 H8 Z M3,14 H5 M9,14 H17 M5,12 H9 V16 H5 Z</Geometry>
     <Geometry x:Key="IconRemove">M5.5,5.5 L14.5,14.5 M14.5,5.5 L5.5,14.5</Geometry>
+    <Geometry x:Key="IconHelp">M10,2.5 A7.5,7.5 0 1 1 9.99,2.5 Z M7.7,7.9 C7.7,6.5 8.7,5.7 10,5.7 C11.3,5.7 12.3,6.6 12.3,7.8 C12.3,9.5 10,9.6 10,11.5 M10,14.1 V14.2</Geometry>
     <Geometry x:Key="IconRotate">M15.8,8 A6.2,6.2 0 1 0 16.2,11.5 M16.2,3.8 V8.2 H11.8</Geometry>
 
     <Style x:Key="Icon" TargetType="Path">
@@ -58,9 +62,19 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
+    <!-- Leisten, die über dem Tisch schweben -->
+    <Style x:Key="FloatingBar" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource Floating}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource FloatingEdge}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+    </Style>
+    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+
     <ControlTemplate x:Key="FlatTemplate" TargetType="ButtonBase">
         <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}" CornerRadius="2">
+                BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}" CornerRadius="4">
             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
         </Border>
         <ControlTemplate.Triggers>
@@ -103,7 +117,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="B" Background="{StaticResource Accent}" CornerRadius="2" Padding="12,0">
+                    <Border x:Name="B" Background="{StaticResource Accent}" CornerRadius="4" Padding="12,0">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -139,7 +153,7 @@
     </Style>
     <Style x:Key="SegmentFrame" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource Field}"/>
-        <Setter Property="CornerRadius" Value="3"/>
+        <Setter Property="CornerRadius" Value="5"/>
         <Setter Property="Padding" Value="2"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
@@ -154,7 +168,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="B" Background="Transparent" CornerRadius="2">
+                    <Border x:Name="B" Background="Transparent" CornerRadius="4">
                         <Path x:Name="P" Style="{StaticResource Icon}" Data="{StaticResource IconEyeOff}"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -182,7 +196,7 @@
                     <Grid Background="Transparent">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
                         <Border x:Name="B" Width="15" Height="15" VerticalAlignment="Top" Margin="0,1,0,0" Background="{StaticResource Field}"
-                                BorderBrush="#66686C" BorderThickness="1" CornerRadius="2">
+                                BorderBrush="#66686C" BorderThickness="1" CornerRadius="4">
                             <Path x:Name="C" Data="M2.5,6.5 L5.3,9.3 L10.5,3.5" Stroke="{StaticResource Text}" StrokeThickness="1.6" Visibility="Hidden"/>
                         </Border>
                         <ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -219,7 +233,7 @@
                             <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource TrackButton}"/></Track.IncreaseRepeatButton>
                             <Track.Thumb>
                                 <Thumb Width="10" Height="16">
-                                    <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#C4C5C8" CornerRadius="2"/></ControlTemplate></Thumb.Template>
+                                    <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#C4C5C8" CornerRadius="4"/></ControlTemplate></Thumb.Template>
                                 </Thumb>
                             </Track.Thumb>
                         </Track>
@@ -243,7 +257,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="2">
+                    <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -293,7 +307,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="B" Background="Transparent" Padding="{TemplateBinding Padding}" CornerRadius="2"><ContentPresenter/></Border>
+                    <Border x:Name="B" Background="Transparent" Padding="{TemplateBinding Padding}" CornerRadius="4"><ContentPresenter/></Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#303134"/></Trigger>
                         <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource Hover}"/></Trigger>

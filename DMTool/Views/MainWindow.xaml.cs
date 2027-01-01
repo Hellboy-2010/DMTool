@@ -11,6 +11,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using DMTool.Core;
 using Microsoft.Win32;
@@ -19,7 +20,7 @@ namespace DMTool.Views
 {
     public partial class MainWindow : Window
     {
-        private static readonly Thickness StageMargin = new(46, 80, 284, 28);
+        private static readonly Thickness StageMargin = new(58, 60, 284, 28);
 
         private readonly Settings _settings;
         private readonly TableSession _session = new();
@@ -50,8 +51,8 @@ namespace DMTool.Views
             _browser = new BrowserLink(AcceptFromBrowser);
             Stage.Scene = _session.Draft;
             Stage.Margin = StageMargin;
-            LeftChrome.Margin = new Thickness(0, 80, 0, 28);
-            RightChrome.Margin = new Thickness(0, 80, 0, 28);
+            LeftChrome.Margin = new Thickness(12, 60, 0, 0);
+            RightChrome.Margin = new Thickness(0, 48, 0, 28);
             ImageList.ItemsSource = _session.Draft.Images;
 
             _session.Changed += () =>
@@ -334,7 +335,14 @@ namespace DMTool.Views
         {
             if (!_isFullscreen || _pinChrome || _editor.IsDragging || Mouse.LeftButton == MouseButtonState.Pressed) return;
             const double edge = 3;
-            bool Keep(FrameworkElement bar, bool atEdge) => atEdge || (bar.IsVisible && bar.IsMouseOver);
+            bool Keep(FrameworkElement bar, bool atEdge)
+            {
+                if (atEdge || !bar.IsVisible) return atEdge;
+                // Etwas Spielraum, damit die Leiste auf dem Weg vom Rand zu ihr nicht verschwindet
+                var area = bar.TransformToAncestor(Root).TransformBounds(new Rect(bar.RenderSize));
+                area.Inflate(14, 14);
+                return area.Contains(p);
+            }
             bool top = Keep(TopChrome, p.Y <= edge), bottom = Keep(BottomChrome, p.Y >= Root.ActualHeight - edge);
             ShowChrome(top, Keep(LeftChrome, p.X <= edge), Keep(RightChrome, p.X >= Root.ActualWidth - edge), bottom);
         }
@@ -342,12 +350,18 @@ namespace DMTool.Views
         private void ShowChrome(bool top, bool left, bool right, bool bottom)
         {
             static Visibility V(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+            void Show(FrameworkElement bar, bool on)
+            {
+                if (on && bar.Visibility != Visibility.Visible)
+                    bar.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)));
+                bar.Visibility = V(on);
+            }
             if (TopChrome.Visibility == V(top) && LeftChrome.Visibility == V(left) &&
                 RightChrome.Visibility == V(right) && BottomChrome.Visibility == V(bottom)) return;
-            TopChrome.Visibility = V(top);
-            LeftChrome.Visibility = V(left);
-            RightChrome.Visibility = V(right);
-            BottomChrome.Visibility = V(bottom);
+            Show(TopChrome, top);
+            Show(LeftChrome, left);
+            Show(RightChrome, right);
+            Show(BottomChrome, bottom);
             UpdateStatus();
         }
 
@@ -362,6 +376,7 @@ namespace DMTool.Views
 
             switch (e.Key)
             {
+                case Key.F1: HelpWindow.ShowFor(this); return;
                 case Key.F7: TogglePlayerView(); return;
                 case Key.F8: _session.IsBlackout = !_session.IsBlackout; return;
                 case Key.F11: ToggleFullscreen(); return;
@@ -652,6 +667,7 @@ namespace DMTool.Views
         private void Blackout_Click(object sender, RoutedEventArgs e) => _session.IsBlackout = BlackoutButton.IsChecked == true;
         private void PlayerView_Click(object sender, RoutedEventArgs e) => UpdateUi();
         private void Fullscreen_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
+        private void Help_Click(object sender, RoutedEventArgs e) => HelpWindow.ShowFor(this);
         private void Settings_Click(object sender, RoutedEventArgs e) => OpenSettings();
 
         private void TogglePlayerView()

@@ -17,7 +17,7 @@ namespace DMTool.Views
 
         private static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(0xC8, 0x9B, 0x4A));
         private static readonly Brush Light = new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF0));
-        private static readonly Brush Surround = new SolidColorBrush(Color.FromArgb(0x90, 0x1B, 0x1C, 0x1D));
+        private static readonly Brush Surround = new SolidColorBrush(Color.FromArgb(0x90, 0x14, 0x15, 0x16));
         private static readonly Brush Shade = new SolidColorBrush(Color.FromArgb(0xB0, 0, 0, 0));
         private static readonly Geometry EyeOff = Geometry.Parse((string)Application.Current.Resources["EyeOffData"]);
 

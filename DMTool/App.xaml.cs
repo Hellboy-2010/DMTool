@@ -9,7 +9,7 @@ namespace DMTool
     {
         private Settings? _settings;
 
-        protected override void OnStartup(StartupEventArgs e)
+        protected override async void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
 
@@ -29,16 +29,21 @@ namespace DMTool
                 catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"Explorer-Eintrag: {ex.Message}"); }
             }
 
+            var splash = new SplashWindow();
+            splash.Show();
             var window = new MainWindow(_settings);
-            MainWindow = window;
-            window.Show();
+            MainWindow = window; // sonst gälte das Startbild als Hauptfenster und beendete die App
             _ = window.OpenFilesAsync(e.Args);
 
             SingleInstance.StartListening(files => Dispatcher.BeginInvoke(() =>
             {
-                if (files.Length == 0) window.BringToFront();
-                else _ = window.OpenFilesAsync(files);
+                if (files.Length > 0) _ = window.OpenFilesAsync(files);
+                else if (window.IsLoaded) window.BringToFront();
             }));
+
+            await splash.WaitAsync(TimeSpan.FromSeconds(2.8));
+            window.Show();
+            splash.Close();
         }
 
         protected override void OnExit(ExitEventArgs e)
