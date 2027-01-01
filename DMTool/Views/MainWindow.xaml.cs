@@ -25,6 +25,7 @@ namespace DMTool.Views
         private readonly TableSession _session = new();
         private readonly TableOutput _table;
         private readonly StageEditor _editor;
+        private readonly BrowserLink _browser;
         private readonly Random _random = new();
         private readonly DispatcherTimer _autosave = new() { Interval = TimeSpan.FromSeconds(2) };
         private readonly DispatcherTimer _displayChange = new() { Interval = TimeSpan.FromMilliseconds(700) };
@@ -46,6 +47,7 @@ namespace DMTool.Views
 
             _table = new TableOutput(_session, settings);
             _editor = new StageEditor(Stage, _session, settings);
+            _browser = new BrowserLink(AcceptFromBrowser);
             Stage.Scene = _session.Draft;
             Stage.Margin = StageMargin;
             LeftChrome.Margin = new Thickness(0, 80, 0, 28);
@@ -77,6 +79,7 @@ namespace DMTool.Views
             Closing += (_, _) =>
             {
                 _autosave.Stop();
+                _browser.Stop();
                 if (_restored.Task.IsCompleted) SessionStore.SaveAsync(_session).Wait(3000);
                 _table.Close();
             };
@@ -105,6 +108,7 @@ namespace DMTool.Views
                 // Erst nach dem Wiederherstellen auf den Tisch, damit dort nichts aufblitzt
                 _table.Detect();
                 _restored.TrySetResult();
+                if (!_browser.Start()) ShowHint("Die Browser-Erweiterung ist nicht erreichbar, weil ihr Port belegt ist.");
                 UpdateUi();
                 Stage.Focus();
             }
@@ -141,6 +145,13 @@ namespace DMTool.Views
             {
                 ShowHint("Einfügen nicht möglich: " + ex.Message);
             }
+        }
+
+        private async Task<bool> AcceptFromBrowser(IncomingImages incoming)
+        {
+            var files = (await incoming.SaveAsync()).Where(MapDocument.IsImage).ToList();
+            if (files.Count > 0) await await Dispatcher.InvokeAsync(() => AddImagesAsync(files));
+            return files.Count > 0;
         }
 
         private async Task AcceptAsync(IncomingImages incoming, bool asMap, string nothingFound)

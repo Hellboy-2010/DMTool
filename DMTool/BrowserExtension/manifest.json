@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Sende an DM-Tool",
+  "version": "1.0",
+  "description": "Schickt ein Bild per Rechtsklick an das laufende DM Tool.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4u3q7SaJGkfxoirSAFiJlgpMz/x6xd8OdQIRmQNqns0L/6x6G5FeyAWAeejYiTfPiGPl/KsIHnpKHUNWOj5TfuovVa63Xp8KpUKvg+24vwbsWsokrKaRMqRTh9VxtPYKmJbBHoJuh1G2VtZJNbS8fnYXX+OIqNODiAjjV5DjWK4/m39XB30cxD/E9slxknnbgJ+Xvc2zZ6H4+4JEf9jF6qWGGh7X2YZgMo+6Daw9ez8P18g7UyQG6JVx3yCRyWIEn/rdOxpnntM8YKy3srOYuFU38ezJAyGI4GAxlYXnQVVfCyFp7a3NcSeRuUmt4rsWj7MzxbMC+XnwdMxecI4qmwIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": ["contextMenus", "activeTab", "alarms"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Sende an DM-Tool" },
+  "icons": { "128": "icon.png" }
+}

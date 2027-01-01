@@ -31,6 +31,7 @@ namespace DMTool.Core
         private readonly List<byte[]> _data = new();
         private readonly List<string> _links = new();
         private byte[]? _bitmap;
+        private Uri? _page;
 
         private static HttpClient CreateClient()
         {
@@ -68,6 +69,22 @@ namespace DMTool.Core
             return result;
         }
 
+        public static IncomingImages FromBytes(byte[] image)
+        {
+            var result = new IncomingImages();
+            result._data.Add(image);
+            return result;
+        }
+
+        /// <param name="page">Seite, auf der das Bild steht; manche Server liefern es nur mit dieser Angabe aus.</param>
+        public static IncomingImages FromLink(string link, string? page)
+        {
+            var result = new IncomingImages();
+            result._links.Add(link);
+            if (Uri.TryCreate(page, UriKind.Absolute, out var uri) && uri.Scheme is ("http" or "https")) result._page = uri;
+            return result;
+        }
+
         /// <summary>Die Zwischenablage ist oft kurz von anderen Programmen gesperrt, daher mehrere Versuche.</summary>
         public static async Task<IncomingImages> FromClipboardAsync()
         {
@@ -93,7 +110,7 @@ namespace DMTool.Core
             foreach (var bytes in _data)
                 if (await Task.Run(() => Store(bytes)) is { } path) return new() { path };
             foreach (var link in _links.Distinct())
-                if (await DownloadAsync(link) is { } bytes && await Task.Run(() => Store(bytes)) is { } path) return new() { path };
+                if (await DownloadAsync(link, _page) is { } bytes && await Task.Run(() => Store(bytes)) is { } path) return new() { path };
             if (_bitmap != null && await Task.Run(() => Store(_bitmap)) is { } last) return new() { last };
             return new();
         }
@@ -114,7 +131,7 @@ namespace DMTool.Core
             }
         }
 
-        private static async Task<byte[]?> DownloadAsync(string link)
+        private static async Task<byte[]?> DownloadAsync(string link, Uri? page)
         {
             try
             {
@@ -126,7 +143,11 @@ namespace DMTool.Core
                 }
                 if (link.StartsWith("//", StringComparison.Ordinal)) link = "https:" + link;
                 if (!Uri.TryCreate(link, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")) return null;
-                return await Http.GetByteArrayAsync(uri);
+                using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+                request.Headers.Referrer = page;
+                using var response = await Http.SendAsync(request);
+                response.EnsureSuccessStatusCode();
+                return await response.Content.ReadAsByteArrayAsync();
             }
             catch (Exception ex)
             {

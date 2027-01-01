@@ -39,6 +39,10 @@ The user interface is in German.
 
 Without a map the table screen stays transparent, so a map shown by another program remains visible under fog and images.
 
+### Sending images from Chrome or Edge
+
+Settings > "Einrichten" places a small browser extension in a folder and explains how to load it. It adds "Sende an DM-Tool" to the context menu of images while DMTool is running. The extension talks only to DMTool on the same computer, and DMTool accepts requests from this extension only.
+
 ### Shortcuts
 
 | Key | Action |

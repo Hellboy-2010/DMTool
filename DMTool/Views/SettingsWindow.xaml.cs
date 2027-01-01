@@ -35,6 +35,26 @@ namespace DMTool.Views
             ExplorerEntry.IsChecked = settings.InstallContextMenu;
         }
 
+        private void Extension_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var folder = BrowserLink.ExtractExtension();
+                ExtensionHelp.Text =
+                    "1. In Chrome chrome://extensions öffnen, in Edge edge://extensions.\n" +
+                    "2. Dort den Entwicklermodus einschalten.\n" +
+                    "3. „Entpackte Erweiterung laden“ wählen und diesen Ordner angeben:\n" + folder;
+                ExtensionHelp.Visibility = Visibility.Visible;
+                Clipboard.SetText(folder);
+                ExtensionHelp.Text += "\nDer Pfad liegt schon in der Zwischenablage.";
+            }
+            catch (System.Runtime.InteropServices.COMException) { /* Zwischenablage gesperrt: Der Pfad steht im Text */ }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, $"Die Erweiterung ließ sich nicht ablegen.\n\n{ex.Message}", "DM Tool", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
         private void Ok_Click(object sender, RoutedEventArgs e)
         {
             // Nur eine bewusste Wahl festhalten, sonst weiter automatisch suchen

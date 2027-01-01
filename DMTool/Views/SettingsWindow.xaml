@@ -40,10 +40,15 @@
 
         <Border Height="1" Background="{StaticResource Line}" Margin="0,16"/>
         <CheckBox x:Name="ExplorerEntry" Content="„Sende an DM-Tool“ im Explorer anbieten, solange DM Tool läuft"/>
+        <DockPanel Margin="0,12,0,0">
+            <Button DockPanel.Dock="Right" Content="Einrichten" Style="{StaticResource Outlined}" Width="108" Click="Extension_Click"/>
+            <TextBlock Text="„Sende an DM-Tool“ in Chrome und Edge" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TextBlock x:Name="ExtensionHelp" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{StaticResource TextDim}" Margin="0,8,0,0" LineHeight="18"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button Content="Abbrechen" IsCancel="True" Style="{StaticResource Outlined}" Width="96"/>
-            <Button Content="Übernehmen" IsDefault="True" Style="{StaticResource Outlined}" Background="{StaticResource Pressed}" Width="96" Margin="8,0,0,0" Click="Ok_Click"/>
+            <Button Content="Abbrechen" IsCancel="True" Style="{StaticResource Outlined}" Width="108"/>
+            <Button Content="Übernehmen" IsDefault="True" Style="{StaticResource Outlined}" Background="{StaticResource Pressed}" Width="108" Margin="8,0,0,0" Click="Ok_Click"/>
         </StackPanel>
     </StackPanel>
 </Window>
