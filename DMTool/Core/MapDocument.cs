@@ -109,10 +109,33 @@ namespace DMTool.Core
             return new MapDocument { Path = path, Image = new DrawingImage(drawing), Width = w, Height = h, _player = player };
         }
 
+        /// <summary>Richtet ein ausgemessenes Raster an den Linien im Bild aus; null ohne erkennbare Linien.</summary>
+        public Task<GridFit?> RefineGridAsync(GridFit guess)
+        {
+            if (Image is not BitmapSource source) return Task.FromResult<GridFit?>(null);
+            double width = Width;
+            return Task.Run<GridFit?>(() =>
+            {
+                double f = Math.Min(1, 5000.0 / Math.Max(source.PixelWidth, source.PixelHeight));
+                BitmapSource small = f < 1 ? new TransformedBitmap(source, new ScaleTransform(f, f)) : source;
+                var gray = new FormatConvertedBitmap(small, PixelFormats.Gray8, null, 0);
+                int w = gray.PixelWidth, h = gray.PixelHeight;
+                var pixels = new byte[w * h];
+                gray.CopyPixels(pixels, w, 0);
+                double k = w / width;
+                return GridFinder.Refine(pixels, w, h, new GridFit(guess.Cell * k, guess.OffsetX * k, guess.OffsetY * k)) is { } fit
+                    ? new GridFit(fit.Cell / k, (fit.OffsetX + 0.5) / k, (fit.OffsetY + 0.5) / k)
+                    : null;
+            });
+        }
+
         public void Close() => _player?.Close();
     }
 
-    /// <summary>Lage der Karte auf dem Tisch. Columns = Felder in der Breite (0 = unbekannt).</summary>
+    /// <summary>
+    /// Lage der Karte auf dem Tisch. Columns = Felder in der Breite (0 = unbekannt),
+    /// GridX/GridY = Lage der ersten Rasterlinie in Kartenpixeln.
+    /// </summary>
     public readonly record struct MapPlacement(
-        double CenterX, double CenterY, double Scale, int Rotation, bool IsVisible, double Columns, bool ShowGrid);
+        double CenterX, double CenterY, double Scale, int Rotation, bool IsVisible, double Columns, bool ShowGrid, double GridX = 0, double GridY = 0);
 }

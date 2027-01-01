@@ -21,9 +21,9 @@
     <DebugSymbols>false</DebugSymbols>
 
     <!-- Version -->
-    <Version>1.2.2</Version>
-    <AssemblyVersion>1.2.2</AssemblyVersion>
-    <FileVersion>1.2.2</FileVersion>
+    <Version>1.2.3</Version>
+    <AssemblyVersion>1.2.3</AssemblyVersion>
+    <FileVersion>1.2.3</FileVersion>
     <Company>Robert Bladowski</Company>
     <Copyright>Copyright © 2025-2027 Robert Bladowski</Copyright>
   </PropertyGroup>

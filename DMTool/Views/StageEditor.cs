@@ -8,12 +8,12 @@ using DMTool.Core;
 
 namespace DMTool.Views
 {
-    public enum Tool { Select, Brush, Rectangle, Polygon, Room, Map }
+    public enum Tool { Select, Brush, Rectangle, Polygon, Room, Map, Grid }
 
     /// <summary>Maus- und Tastaturbedienung der Tischansicht.</summary>
     public sealed class StageEditor
     {
-        private enum Drag { None, Pan, Fog, Rectangle, MoveImage, ScaleImage, RotateImage, MoveMap }
+        private enum Drag { None, Pan, Fog, Rectangle, MoveImage, ScaleImage, RotateImage, MoveMap, MeasureGrid }
 
         private static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(0xC8, 0x9B, 0x4A));
         private static readonly Brush Light = new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF0));
@@ -36,6 +36,9 @@ namespace DMTool.Views
         private ImagePose _poseBefore;
         private MapPlacement _placementBefore;
         private ImageItem? _selected;
+        private int _measureCount = 5;
+        private int _wheel;
+        private Rect? _measured;
 
         public event Action? StateChanged;
         public event Action<string>? Hint;
@@ -43,6 +46,22 @@ namespace DMTool.Views
         /// <summary>true: linke Maustaste deckt auf, false: deckt zu. Die rechte Taste macht jeweils das Gegenteil.</summary>
         public bool Reveals { get; set; } = true;
         public bool IsEnabled { get; set; } = true;
+        /// <summary>Felder in der Breite des Rechtecks, das beim Ausmessen aufgezogen wird.</summary>
+        public int MeasureCount
+        {
+            get => _measureCount;
+            set
+            {
+                value = Math.Clamp(value, 1, 200);
+                if (_measureCount == value) return;
+                _measureCount = value;
+                _view.RefreshOverlay();
+                StateChanged?.Invoke();
+                if (_drag == Drag.None && _measured is { } area) GridMeasured?.Invoke(area);
+            }
+        }
+        /// <summary>Liefert den umrahmten Bereich in Kartenpixeln, erneut bei geänderter Felderzahl.</summary>
+        public event Action<Rect>? GridMeasured;
         public bool IsDragging => _drag != Drag.None;
 
         public StageEditor(StageView view, TableSession session, Settings settings)
@@ -69,6 +88,7 @@ namespace DMTool.Views
             set
             {
                 _tool = value;
+                _measured = null;
                 _polygon.Clear();
                 _view.Cursor = value switch
                 {
@@ -121,6 +141,7 @@ namespace DMTool.Views
                     _placementBefore = _session.Draft.Placement;
                     Begin(Drag.MoveMap);
                     break;
+                case Tool.Grid when left && _session.Draft.Map != null: Begin(Drag.MeasureGrid); break;
                 case Tool.Brush when FogReady():
                     _fogBefore = _session.Draft.Fog.Data.Clone();
                     _fogRect = PixelRect.Empty;
@@ -214,6 +235,7 @@ namespace DMTool.Views
                         FillPolygon(new[] { _start, new Point(end.X, _start.Y), end, new Point(_start.X, end.Y) }, _dragReveals);
                     break;
                 case Drag.MoveMap: _session.PushPlacementUndo(_placementBefore); break;
+                case Drag.MeasureGrid: FinishMeasure(); break;
                 case Drag.MoveImage or Drag.ScaleImage or Drag.RotateImage when _selected != null:
                     _session.PushPoseUndo(_selected, _poseBefore);
                     break;
@@ -225,7 +247,21 @@ namespace DMTool.Views
         {
             double steps = e.Delta / 120.0;
             var p = e.GetPosition(_view);
-            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) || !IsEnabled) _view.ZoomAt(p, Math.Pow(1.2, steps));
+            if (_tool == Tool.Grid && IsEnabled && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+            {
+                // Touchpads melden viele kleine Schritte, daher aufsummieren
+                _wheel += e.Delta;
+                int notches = _wheel / 120;
+                _wheel -= notches * 120;
+                if (_drag is Drag.None or Drag.MeasureGrid) MeasureCount += notches;
+                return;
+            }
+            // Beim Ausschnitt meint auch Strg+Mausrad (und die Zoomgeste am Touchpad) die Karte
+            if (_tool == Tool.Map && IsEnabled && _session.Draft.Map != null)
+            {
+                if (_drag == Drag.None) ScaleMap(Math.Pow(1.05, steps), _view.ToStage(p));
+            }
+            else if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) || !IsEnabled) _view.ZoomAt(p, Math.Pow(1.2, steps));
             else if (_drag != Drag.None) return;
             else if (_tool == Tool.Brush)
             {
@@ -233,7 +269,6 @@ namespace DMTool.Views
                 StateChanged?.Invoke();
                 _view.RefreshOverlay();
             }
-            else if (_tool == Tool.Map && _session.Draft.Map != null) ScaleMap(Math.Pow(1.05, steps), _view.ToStage(p));
             else if (_tool == Tool.Select && _selected != null)
             {
                 var before = _selected.Pose;
@@ -249,14 +284,56 @@ namespace DMTool.Views
 
         public void ScaleMap(double factor, Point anchor)
         {
+            if (_session.Draft.Map is not { } map) return;
             var before = _session.Draft.Placement;
+            double fitted = _session.Fitted(map, before.Rotation).Scale;
+            factor = Math.Clamp(before.Scale * factor, fitted * MinZoom, fitted * MaxZoom) / before.Scale;
             _session.SetPlacement(before with
             {
                 Scale = before.Scale * factor,
                 CenterX = anchor.X + (before.CenterX - anchor.X) * factor,
                 CenterY = anchor.Y + (before.CenterY - anchor.Y) * factor
             });
-            _session.PushPlacementUndo(before);
+            _session.PushPlacementUndo(before, merge: true);
+        }
+
+        /// <summary>Vergrößerung gegenüber „Ganze Karte“.</summary>
+        public const double MinZoom = 0.25, MaxZoom = 16;
+
+        /// <summary>Um die Tischmitte vergrößern.</summary>
+        public void ScaleMap(double factor) =>
+            ScaleMap(factor, new Point(TableScene.StageWidth / 2, _session.Draft.StageHeight / 2));
+
+        private Rect MeasuredArea()
+        {
+            var toMap = _session.Draft.MapMatrix;
+            toMap.Invert();
+            return new Rect(toMap.Transform(_start), toMap.Transform(_view.ToStage(_last)));
+        }
+
+        private void FinishMeasure()
+        {
+            var size = _view.ToView(_start) - _last;
+            if (Math.Abs(size.X) < 12 || Math.Abs(size.Y) < 12) return;
+            _measured = MeasuredArea();
+            GridMeasured?.Invoke(_measured.Value);
+        }
+
+        /// <summary>Feinkorrektur des Rasters: verschieben um Bildschirmpixel, Feldgröße in Promille.</summary>
+        public void TuneGrid(int dx, int dy, int size)
+        {
+            if (_session.Draft.Map is not { } map || _session.Draft.Placement is not { Columns: > 0 } before) return;
+            var move = new Vector(dx, dy) / (_view.ViewScale * before.Scale);
+            var turn = Matrix.Identity;
+            turn.Rotate(-before.Rotation);
+            move = turn.Transform(move);
+            _session.SetPlacement(before with
+            {
+                Columns = before.Columns / (1 + size / 1000.0),
+                GridX = before.GridX + move.X,
+                GridY = before.GridY + move.Y
+            });
+            _session.PushPlacementUndo(before, merge: true);
         }
 
         /// <summary>Pfeiltasten: Karte um ein Feld versetzen.</summary>
@@ -440,6 +517,18 @@ namespace DMTool.Views
                 dc.DrawLine(new Pen(Light, 1), corners[0] + (corners[1] - corners[0]) / 2, knob);
                 dc.DrawEllipse(Light, new Pen(Shade, 1), knob, 5, 5);
                 foreach (var c in corners) dc.DrawRectangle(Light, new Pen(Shade, 1), new Rect(c.X - 4, c.Y - 4, 8, 8));
+            }
+
+            if (_drag == Drag.MeasureGrid)
+            {
+                var r = new Rect(_view.ToView(_start), _last);
+                int columns = MeasureCount, rows = Math.Clamp((int)Math.Round(r.Height / Math.Max(1, r.Width / columns)), 1, 400);
+                dc.DrawRectangle(null, new Pen(Shade, 4), r);
+                dc.DrawRectangle(null, new Pen(Accent, 1.5), r);
+                for (int i = 1; i < columns; i++)
+                    dc.DrawLine(new Pen(Accent, 1), new Point(r.X + r.Width * i / columns, r.Top), new Point(r.X + r.Width * i / columns, r.Bottom));
+                for (int i = 1; i < rows; i++)
+                    dc.DrawLine(new Pen(Accent, 1), new Point(r.Left, r.Y + r.Height * i / rows), new Point(r.Right, r.Y + r.Height * i / rows));
             }
 
             if (_drag == Drag.Rectangle)

@@ -40,6 +40,8 @@ namespace DMTool.Views
         private WindowState _stateBeforeFullscreen;
         private Rect _boundsBeforeFullscreen;
         private bool _updating;
+        private int _gridRun;
+        private string _columnsShown = "";
 
         public MainWindow(Settings settings)
         {
@@ -63,6 +65,7 @@ namespace DMTool.Views
             };
             _editor.StateChanged += UpdateUi;
             _editor.Hint += ShowHint;
+            _editor.GridMeasured += ApplyGrid;
             _autosave.Tick += (_, _) => { _autosave.Stop(); Save(); };
             _hintTimer.Tick += (_, _) => { _hintTimer.Stop(); UpdateUi(); };
             _displayChange.Tick += (_, _) => { _displayChange.Stop(); _table.Detect(); UpdateUi(); };
@@ -191,9 +194,11 @@ namespace DMTool.Views
             bool player = PlayerViewButton.IsChecked == true;
 
             Stage.IsPlayerView = player;
-            Stage.FogOpacity = _settings.GmFogOpacity;
+            // Beim Ausmessen müssen die Linien der Karte gut zu sehen sein
+            Stage.FogOpacity = _editor.Tool == Tool.Grid ? Math.Min(0.1, _settings.GmFogOpacity) : _settings.GmFogOpacity;
             Stage.PendingFog = _session.PendingFog;
             _editor.IsEnabled = !player;
+            Stage.ForceGrid = !player && _editor.Tool == Tool.Grid;
             Stage.ShowSurroundings = !player && _editor.Tool == Tool.Map && draft.Map != null;
             Stage.Scene = player ? _session.Live : draft;
             Stage.Opacity = player && _session.IsBlackout ? 0 : 1;
@@ -210,7 +215,7 @@ namespace DMTool.Views
                 b.IsChecked = (string)b.Tag == _editor.Tool.ToString();
             ToolMap.IsEnabled = draft.Map != null;
             ToolRoom.IsEnabled = draft.Map?.HasWalls == true;
-            if ((_editor.Tool == Tool.Map && draft.Map == null) || (_editor.Tool == Tool.Room && draft.Map?.HasWalls != true))
+            if ((_editor.Tool is Tool.Map or Tool.Grid && draft.Map == null) || (_editor.Tool == Tool.Room && draft.Map?.HasWalls != true))
                 _editor.Tool = Tool.Brush;
 
             bool fogTool = _editor.Tool is Tool.Brush or Tool.Rectangle or Tool.Polygon or Tool.Room;
@@ -227,12 +232,21 @@ namespace DMTool.Views
             RemoveMapButton.Visibility = MapOptions.Visibility;
             CropButton.IsChecked = _editor.Tool == Tool.Map;
             ScaleText.Text = DescribeScale();
+            MeasureButton.IsChecked = _editor.Tool == Tool.Grid;
+            GridOptions.Visibility = _editor.Tool == Tool.Grid ? Visibility.Visible : Visibility.Collapsed;
+            if (!GridCount.IsKeyboardFocused) GridCount.Text = _editor.MeasureCount.ToString();
+            if (draft.Map != null)
+            {
+                double zoom = draft.Placement.Scale / _session.Fitted(draft.Map, draft.Placement.Rotation).Scale;
+                ZoomSlider.Value = Math.Log2(zoom);
+                ZoomText.Text = zoom.ToString("P0");
+            }
             MapEye.IsChecked = draft.Map != null && draft.Placement.IsVisible;
             InchButton.IsEnabled = draft.Placement.Columns > 0;
             GridCheck.IsEnabled = draft.Placement.Columns > 0;
             GridCheck.IsChecked = draft.Placement.ShowGrid;
             if (!Columns.IsKeyboardFocused)
-                Columns.Text = draft.Placement.Columns > 0 ? draft.Placement.Columns.ToString("0.##") : "";
+                Columns.Text = _columnsShown = draft.Placement.Columns > 0 ? draft.Placement.Columns.ToString("0.##") : "";
 
             FogCheck.IsChecked = draft.FogEnabled;
             FogPanel.IsEnabled = draft.FogEnabled;
@@ -249,7 +263,7 @@ namespace DMTool.Views
         private string DescribeScale()
         {
             var p = _session.Draft.Placement;
-            if (_session.Draft.Map is not { } map || p.Columns <= 0) return "Für den Maßstab die Felder in der Breite eintragen.";
+            if (_session.Draft.Map is not { } map || p.Columns <= 0) return "Felder ausmessen oder eintragen, dann stimmt der Maßstab.";
             double field = map.Width / p.Columns * p.Scale;
             string text = $"Auf dem Tisch: {TableScene.StageWidth / field:0.#} × {_session.Draft.StageHeight / field:0.#} Felder";
             return UnitsPerInch > 0 ? $"{text}, 1 Feld = {field / UnitsPerInch:0.##} Zoll" : text;
@@ -282,11 +296,12 @@ namespace DMTool.Views
         private static string HintFor(Tool tool) => tool switch
         {
             Tool.Select => "Bild ziehen zum Verschieben, Mausrad für die Größe, Umschalt+Mausrad zum Drehen",
-            Tool.Map => "Der helle Rahmen ist der Spieltisch. Karte ziehen, Mausrad vergrößert, Pfeiltasten versetzen um ein Feld",
+            Tool.Map => "Der helle Rahmen ist der Spieltisch. Ziehen verschiebt die Karte, Mausrad oder Strg + und - ändert ihre Größe",
             Tool.Brush => "Rechte Maustaste macht das Gegenteil, Mausrad ändert die Pinselgröße",
             Tool.Rectangle => "Rechteck aufziehen, rechte Maustaste macht das Gegenteil",
             Tool.Polygon => "Ecken anklicken, Doppelklick schließt ab, rechte Maustaste bricht ab",
             Tool.Room => "Raum anklicken deckt ihn auf, rechte Maustaste deckt ihn zu, Klick auf eine Tür öffnet sie",
+            Tool.Grid => "Rechteck über einige Felder ziehen, von Linie zu Linie. Mausrad ändert die Felderzahl",
             _ => ""
         };
 
@@ -372,6 +387,7 @@ namespace DMTool.Views
             bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
             bool typing = Keyboard.FocusedElement is TextBox;
             bool editable = !_editor.IsDragging && _editor.IsEnabled;
+            bool draftHasMap = _session.Draft.Map != null;
             e.Handled = true;
 
             switch (e.Key)
@@ -388,6 +404,8 @@ namespace DMTool.Views
                     return;
                 case Key.Z when ctrl && !typing: if (editable) _session.Undo(); return;
                 case Key.Y when ctrl && !typing: if (editable) _session.Redo(); return;
+                case Key.OemPlus or Key.Add when ctrl && editable: ZoomKey(1); return;
+                case Key.OemMinus or Key.Subtract when ctrl && editable: ZoomKey(-1); return;
                 case Key.D0 or Key.NumPad0 when ctrl: Stage.ResetZoom(); return;
                 case Key.Tab when _isFullscreen && !typing:
                     _pinChrome = !_pinChrome;
@@ -409,6 +427,11 @@ namespace DMTool.Views
                     case Key.P: _editor.Tool = Tool.Polygon; return;
                     case Key.Z when ToolRoom.IsEnabled: _editor.Tool = Tool.Room; return;
                     case Key.X: _editor.Reveals = !_editor.Reveals; UpdateUi(); return;
+                    case Key.G when draftHasMap: _editor.Tool = Tool.Grid; return;
+                    case Key.Left when _editor.Tool == Tool.Grid: _editor.TuneGrid(-1, 0, 0); return;
+                    case Key.Right when _editor.Tool == Tool.Grid: _editor.TuneGrid(1, 0, 0); return;
+                    case Key.Up when _editor.Tool == Tool.Grid: _editor.TuneGrid(0, -1, 0); return;
+                    case Key.Down when _editor.Tool == Tool.Grid: _editor.TuneGrid(0, 1, 0); return;
                     case Key.Left when _editor.Tool == Tool.Map: _editor.NudgeMap(-1, 0); return;
                     case Key.Right when _editor.Tool == Tool.Map: _editor.NudgeMap(1, 0); return;
                     case Key.Up when _editor.Tool == Tool.Map: _editor.NudgeMap(0, -1); return;
@@ -458,7 +481,7 @@ namespace DMTool.Views
         /// <summary>Ist die Größe von Feld und Tisch bekannt, gleich im echten Maßstab, sonst die ganze Karte.</summary>
         private MapPlacement InitialPlacement(MapDocument map)
         {
-            var fitted = _session.Fitted(map, 0) with { Columns = map.Vtt?.Columns ?? 0 };
+            var fitted = _session.Fitted(map, 0) with { IsVisible = true, Columns = map.Vtt?.Columns ?? 0, ShowGrid = false, GridX = 0, GridY = 0 };
             return TrueScale(map, fitted) is { } scale ? _session.Scaled(map, fitted, scale, map.Vtt!.Focus) : fitted;
         }
 
@@ -510,12 +533,62 @@ namespace DMTool.Views
         private void MapEye_Click(object sender, RoutedEventArgs e) =>
             ChangePlacement(p => p with { IsVisible = !p.IsVisible });
 
-        private void FitMap_Click(object sender, RoutedEventArgs e) => ChangePlacement(p => Fit(p, p.Rotation));
+        private void FitMap_Click(object sender, RoutedEventArgs e) =>
+            ChangePlacement(p => _session.Fitted(_session.Draft.Map!, p.Rotation));
 
-        private void RotateMap_Click(object sender, RoutedEventArgs e) => ChangePlacement(p => Fit(p, (p.Rotation + 90) % 360));
+        private void RotateMap_Click(object sender, RoutedEventArgs e) =>
+            ChangePlacement(p => _session.Fitted(_session.Draft.Map!, (p.Rotation + 90) % 360));
 
-        private MapPlacement Fit(MapPlacement p, int rotation) =>
-            _session.Fitted(_session.Draft.Map!, rotation) with { IsVisible = p.IsVisible, Columns = p.Columns, ShowGrid = p.ShowGrid };
+        private void ZoomIn_Click(object sender, RoutedEventArgs e) => _editor.ScaleMap(1.1);
+        private void ZoomOut_Click(object sender, RoutedEventArgs e) => _editor.ScaleMap(1 / 1.1);
+
+        private void Zoom_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_updating || !IsLoaded || _session.Draft.Map is not { } map) return;
+            var p = _session.Draft.Placement;
+            _editor.ScaleMap(Math.Pow(2, e.NewValue) * _session.Fitted(map, p.Rotation).Scale / p.Scale);
+        }
+
+        /// <summary>Strg + und -: beim Ausmessen die Feldgröße, mit Karte sonst deren Größe im Ausschnitt, sonst die eigene Ansicht.</summary>
+        private void ZoomKey(int direction)
+        {
+            if (_editor.Tool == Tool.Grid) _editor.TuneGrid(0, 0, direction);
+            else if (_editor.Tool == Tool.Map) _editor.ScaleMap(Math.Pow(1.05, direction));
+            else Stage.ZoomAt(new Point(Stage.ActualWidth / 2, Stage.ActualHeight / 2), Math.Pow(1.2, direction));
+        }
+
+        // ---- Raster ausmessen ----
+
+        private void Measure_Click(object sender, RoutedEventArgs e)
+        {
+            _editor.Tool = _editor.Tool == Tool.Grid ? Tool.Map : Tool.Grid;
+            Stage.Focus();
+        }
+
+        private void GridCount_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (!_updating && int.TryParse(GridCount.Text, out int count) && count is >= 1 and <= 200) _editor.MeasureCount = count;
+        }
+
+        private async void ApplyGrid(Rect area)
+        {
+            if (_session.Draft.Map is not { } map) return;
+            // Bei gedrehter Karte zählt die Felderzahl entlang der anderen Kante des Kartenbilds
+            int count = _editor.MeasureCount;
+            if (_session.Draft.Placement.Rotation % 180 != 0) count = Math.Max(1, (int)Math.Round(area.Width / (area.Height / count)));
+            var guess = GridFinder.FromArea(area.X, area.Y, area.Width, area.Height, count);
+
+            // Dreht das Mausrad inzwischen weiter, gilt nur das letzte Ergebnis
+            int run = ++_gridRun;
+            var refined = await map.RefineGridAsync(guess);
+            if (run != _gridRun || _session.Draft.Map != map) return;
+
+            var fit = refined ?? guess;
+            var before = _session.Draft.Placement;
+            _session.SetPlacement(before with { Columns = map.Width / fit.Cell, GridX = fit.OffsetX, GridY = fit.OffsetY });
+            _session.PushPlacementUndo(before, merge: true);
+            ShowHint("Liegen die Linien auf denen der Karte? Sonst Mausrad für die Felderzahl, Pfeiltasten zum Schieben.");
+        }
 
         private void InchScale_Click(object sender, RoutedEventArgs e)
         {
@@ -536,6 +609,7 @@ namespace DMTool.Views
 
         private void Columns_Commit(object sender, RoutedEventArgs e)
         {
+            if (Columns.Text == _columnsShown) return; // angezeigt wird gerundet, unverändert also nichts übernehmen
             double columns = double.TryParse(Columns.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var c) && c is >= 1 and <= 1000 ? c : 0;
             if (_session.Draft.Map != null && Math.Abs(columns - _session.Draft.Placement.Columns) > 0.001)
                 ChangePlacement(p => p with { Columns = columns, ShowGrid = p.ShowGrid && columns > 0 });

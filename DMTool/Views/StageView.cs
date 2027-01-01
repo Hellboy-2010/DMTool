@@ -40,6 +40,8 @@ namespace DMTool.Views
         public bool IsTransparent { get; set; }
         public double FogOpacity { get; set; } = 1;
         public double EdgeMargin { get; set; }
+        /// <summary>Raster nur in dieser Ansicht zeigen, zum Ausmessen.</summary>
+        public bool ForceGrid { get; set; }
         /// <summary>Verkleinert den Tisch und zeigt auch, was von der Karte außerhalb liegt.</summary>
         public bool ShowSurroundings { get; set; }
         public ImageSource? PendingFog { get; set; }
@@ -124,7 +126,7 @@ namespace DMTool.Views
             }
 
             using (var dc = _grid.RenderOpen())
-                if (showMap && _scene.Placement is { ShowGrid: true, Columns: > 0 }) DrawGrid(dc);
+                if (showMap && _scene.Placement.Columns > 0 && (_scene.Placement.ShowGrid || ForceGrid)) DrawGrid(dc);
 
             _fog.Opacity = IsPlayerView ? 1 : FogOpacity;
             using (var dc = _fog.RenderOpen())
@@ -170,18 +172,18 @@ namespace DMTool.Views
         {
             var map = _scene.Map!;
             double cell = map.Width / _scene.Placement.Columns;
-            if (cell * _scene.Placement.Scale < 4) return;
+            if (cell * _scene.Placement.Scale < 4 || map.Width / cell > 1000 || map.Height / cell > 1000) return;
             var lines = new StreamGeometry();
             using (var g = lines.Open())
             {
-                for (double x = 0; x <= map.Width + 0.5; x += cell) { g.BeginFigure(new Point(x, 0), false, false); g.LineTo(new Point(x, map.Height), true, false); }
-                for (double y = 0; y <= map.Height + 0.5; y += cell) { g.BeginFigure(new Point(0, y), false, false); g.LineTo(new Point(map.Width, y), true, false); }
+                for (double x = GridFinder.Wrap(_scene.Placement.GridX, cell); x <= map.Width + 0.5; x += cell) { g.BeginFigure(new Point(x, 0), false, false); g.LineTo(new Point(x, map.Height), true, false); }
+                for (double y = GridFinder.Wrap(_scene.Placement.GridY, cell); y <= map.Height + 0.5; y += cell) { g.BeginFigure(new Point(0, y), false, false); g.LineTo(new Point(map.Width, y), true, false); }
             }
             lines.Freeze();
             dc.PushTransform(new MatrixTransform(_scene.MapMatrix));
             double t = 1 / _scene.Placement.Scale;
             dc.DrawGeometry(null, new Pen(Frozen(Color.FromArgb(0x50, 0, 0, 0)), 2.5 * t), lines);
-            dc.DrawGeometry(null, new Pen(Frozen(Color.FromArgb(0x60, 255, 255, 255)), t), lines);
+            dc.DrawGeometry(null, new Pen(Frozen(ForceGrid ? Color.FromArgb(0xD0, 0xC8, 0x9B, 0x4A) : Color.FromArgb(0x60, 255, 255, 255)), t), lines);
             dc.Pop();
         }
 

@@ -11,7 +11,7 @@ DMTool is a Windows application for game masters who use a TV or monitor as a ta
 - **Fog of war**: brush, rectangle and polygon, each for revealing and covering, with undo. The fog is solid for the players and adjustable for you
 - **Maps**: images, videos and Universal VTT files (`.dd2vtt`, `.uvtt`, `.df2vtt`), for example exported from Dungeon Alchemist
 - **Rooms and doors**: with Universal VTT maps, one click reveals a whole room; open doors connect rooms
-- **True scale**: with the screen diagonal entered in the settings, Universal VTT maps open with one grid square equal to one inch. Larger maps show a section that you move with the map tool (K)
+- **True scale**: with the screen diagonal entered in the settings, Universal VTT maps open with one grid square equal to one inch. Larger maps show a section that you move and resize with the map tool (K). For plain images, measure the grid once (G): drag a rectangle over a few squares and DMTool aligns itself to the lines
 - **Images** such as tokens and handouts: move, scale and rotate them in the view, and use the eye icon to decide what the players see. Images lie on top of the fog
 - **Full screen** (F11): only the table, toolbars appear when the mouse touches the edge of the screen
 - **Black out** the table screen at any time (F8)
@@ -55,7 +55,8 @@ Settings > "Einrichten" places a small browser extension in a folder and explain
 | Ctrl+V / Ctrl+Shift+V | Paste as image / as map |
 | Ctrl+Alt+V | Paste as image while another program is active |
 | Ctrl+Z / Ctrl+Y | Undo / redo |
-| V, K, B, R, P, Z | Select, map, brush, rectangle, polygon, room |
+| V, K, G, B, R, P, Z | Select, map section, measure grid, brush, rectangle, polygon, room |
+| Ctrl+Plus / Ctrl+Minus | Resize the map (map tool), otherwise zoom your own view |
 | X | Switch between revealing and covering |
 | Mouse wheel | Brush size, map scale or image size, depending on the tool |
 | Ctrl+wheel, middle button | Zoom and pan your own view |

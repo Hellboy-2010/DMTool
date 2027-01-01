@@ -57,6 +57,10 @@
                             <Slider x:Name="BrushSize" Minimum="10" Maximum="600" Width="130" Margin="8,0" VerticalAlignment="Center" ValueChanged="BrushSize_Changed"/>
                         </StackPanel>
                     </StackPanel>
+                    <StackPanel x:Name="GridOptions" Orientation="Horizontal" Margin="8,0,10,0">
+                        <TextBlock Text="Felder breit" Style="{StaticResource Dim}"/>
+                        <TextBox x:Name="GridCount" Width="40" ToolTip="So viele Felder ist das Rechteck breit (Mausrad)" Margin="8,0,0,0" TextChanged="GridCount_Changed" KeyDown="Columns_KeyDown"/>
+                    </StackPanel>
                     <TextBlock x:Name="ToolHint" Margin="8,0,0,0" Style="{StaticResource Dim}" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
             </Border>
@@ -96,11 +100,20 @@
                                 <Button x:Name="InchButton" Content="1 Feld = 1 Zoll" Style="{StaticResource Outlined}" Margin="3,0,0,0" Padding="2,0" Click="InchScale_Click" ToolTip="Maßstab für Miniaturen"/>
                             </UniformGrid>
                         </DockPanel>
-                        <DockPanel Margin="0,8,6,0">
-                            <TextBlock Text="Felder in der Breite" Style="{StaticResource Dim}"/>
-                            <TextBox x:Name="Columns" Width="44" Margin="8,0,10,0" LostKeyboardFocus="Columns_Commit" KeyDown="Columns_KeyDown"/>
-                            <CheckBox x:Name="GridCheck" Content="Raster" VerticalAlignment="Center" Click="Grid_Click"/>
+                        <DockPanel Margin="0,6,6,0">
+                            <TextBlock Text="Größe" Style="{StaticResource Dim}"/>
+                            <TextBlock x:Name="ZoomText" DockPanel.Dock="Right" Style="{StaticResource Dim}" Width="44" TextAlignment="Right"/>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="26" Click="ZoomIn_Click" ToolTip="Karte größer (Strg +)"><Path Style="{StaticResource Icon}" Data="M5,10 H15 M10,5 V15"/></Button>
+                            <Button Style="{StaticResource IconButton}" Width="26" Margin="6,0,0,0" Click="ZoomOut_Click" ToolTip="Karte kleiner (Strg -)"><Path Style="{StaticResource Icon}" Data="M5,10 H15"/></Button>
+                            <Slider x:Name="ZoomSlider" Minimum="-2" Maximum="4" VerticalAlignment="Center" ValueChanged="Zoom_Changed"/>
                         </DockPanel>
+                        <Border Height="1" Background="{StaticResource Line}" Margin="0,10,6,2"/>
+                        <DockPanel Margin="0,8,6,0">
+                            <ToggleButton x:Name="MeasureButton" DockPanel.Dock="Bottom" Content="Raster ausmessen" Style="{StaticResource Outlined}" Margin="0,6,0,0" Click="Measure_Click" ToolTip="Felder auf der Karte ausmessen und das Raster daran ausrichten (G)"/>
+                            <TextBlock Text="Felder in der Breite" Style="{StaticResource Dim}"/>
+                            <TextBox x:Name="Columns" Margin="8,0,8,0" LostKeyboardFocus="Columns_Commit" KeyDown="Columns_KeyDown"/>
+                        </DockPanel>
+                        <CheckBox x:Name="GridCheck" Content="Raster auf dem Tisch zeigen" Margin="0,9,0,0" Click="Grid_Click"/>
                         <TextBlock x:Name="ScaleText" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,8,6,0"/>
                     </StackPanel>
                 </StackPanel>

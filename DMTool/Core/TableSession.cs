@@ -180,7 +180,7 @@ namespace DMTool.Core
             bool upright = rotation % 180 == 0;
             double w = upright ? map.Width : map.Height, h = upright ? map.Height : map.Width;
             double scale = Math.Min(TableScene.StageWidth / w, Draft.StageHeight / h);
-            return new MapPlacement(TableScene.StageWidth / 2, Draft.StageHeight / 2, scale, rotation, true, 0, false);
+            return Draft.Placement with { CenterX = TableScene.StageWidth / 2, CenterY = Draft.StageHeight / 2, Scale = scale, Rotation = rotation };
         }
 
         /// <summary>Karte in gegebener Vergrößerung; <paramref name="focus"/> (0..1) liegt in der Tischmitte, ohne leere Ränder zu zeigen.</summary>
@@ -312,9 +312,26 @@ namespace DMTool.Core
             if (before != after) PushUndo(() => item.Pose = before, () => item.Pose = after);
         }
 
-        public void PushPlacementUndo(MapPlacement before)
+        private (Action Undo, MapPlacement Before, DateTime At)? _lastZoom;
+
+        /// <param name="merge">Schnell aufeinanderfolgende Schritte (Mausrad, Regler) als einen zusammenfassen.</param>
+        public void PushPlacementUndo(MapPlacement before, bool merge = false)
         {
             var after = Draft.Placement;
+            if (merge && _lastZoom is { } last && DateTime.UtcNow - last.At < TimeSpan.FromSeconds(0.8) &&
+                _undo.Count > 0 && _undo.Peek().Undo == last.Undo)
+            {
+                _undo.Pop();
+                before = last.Before;
+            }
+            _lastZoom = null;
+            if (merge && before != after)
+            {
+                Action undo = () => SetPlacement(before);
+                PushUndo(undo, () => SetPlacement(after));
+                _lastZoom = (undo, before, DateTime.UtcNow);
+                return;
+            }
             if (before != after) PushUndo(() => SetPlacement(before), () => SetPlacement(after));
         }
 
