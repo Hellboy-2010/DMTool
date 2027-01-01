@@ -1,71 +1,57 @@
 # DMTool
 
-DMTool is a Windows application designed for dungeon masters and game masters to enhance tabletop role-playing game sessions. The tool helps you manage and display images on a secondary screen (TV as battlemap) while providing game master-specific features like Fog of War.
+DMTool is a Windows application for game masters who use a TV or monitor as a tabletop battle map. You see and edit the table in the main window; the players see the result on the table screen.
 
-![DMTool Screenshot](main_window.png)
+![DMTool main window](main_window.png)
 
 ## Features
 
-### Dual-Screen Management
-- **Main Window**: Control center for managing all images and settings
-- **Overlay Window**: Automatically displays on a secondary monitor for your players to view
+- **Live view of the table**: whatever you reveal, move or hide in the main window happens on the table screen as well
+- **Live or prepare**: show changes immediately, or collect them and send them to the table in one go
+- **Fog of war**: brush, rectangle and polygon, each for revealing and covering, with undo. The fog is solid for the players and adjustable for you
+- **Maps**: images, videos and Universal VTT files (`.dd2vtt`, `.uvtt`, `.df2vtt`), for example exported from Dungeon Alchemist
+- **Rooms and doors**: with Universal VTT maps, one click reveals a whole room; open doors connect rooms
+- **True scale**: one grid square equals one inch on the table, for miniatures
+- **Images** such as tokens and handouts: move, scale and rotate them in the view, and use the eye icon to decide what the players see. Images lie on top of the fog
+- **Full screen** (F11): only the table, toolbars appear when the mouse touches the edge of the screen
+- **Black out** the table screen at any time (F8)
+- The table is saved automatically and restored on the next start
+- Explorer context menu "Sende an DM-Tool"
 
-### Image Management
-- Drag and drop image files directly into the application
-- Add multiple images through the file browser
-- Show/hide specific images individually
-- Remove images individually or all at once
-- Random positioning and rotation of images when added
-
-### Fog of War
-- Covers the player screen and lets you selectively reveal what is underneath, such as a map shown in another program
-- Customizable reveal size for precise control
-- Reset fog option to start fresh
-- Images loaded in DMTool stay visible on top of the fog, so they work as tokens and handouts
-
-### Additional Features
-- System tray integration to run in the background
-- Windows Explorer context menu integration ("Send to DM-Tool")
-- Persistent settings between sessions
-- Debug information display for troubleshooting
+The user interface is in German.
 
 ## System Requirements
 
-- Windows operating system
-- .NET 8.0 Runtime
-- Dual monitor setup recommended (but works with single monitor)
+- Windows 10 or 11, 64 bit
+- A second screen, with Windows set to "Extend" (Win+P)
 
 ## Installation
 
 1. Download the latest release from the [Releases](https://github.com/Hellboy-2010/DMTool/releases) page
-2. Extract the ZIP file to your preferred location
-3. Run `DMTool.exe` to start the application
-
-No installation required - the application is portable.
+2. Run `DMTool.exe`. No installation and no separate .NET runtime required
 
 ## Usage
 
-### Basic Operation
+1. Connect the table screen. DMTool picks the largest additional screen; choose another one in the settings
+2. Open a map, or drag a file onto the window. New maps start fully covered
+3. Reveal with the left mouse button; the right button does the opposite
+4. Add images. They start hidden until you click the eye
 
-1. Launch DMTool
-2. Add images using the "Add Image" button or drag and drop files
-3. Images automatically appear on the secondary display
-4. Use checkboxes to show/hide specific images
-5. Click "Reposition Image" to randomly move and rotate an image
-6. Minimize the window to keep the tool in the system tray
+Without a map the table screen stays transparent, so a map shown by another program remains visible under fog and images.
 
-### Using Fog of War
+### Shortcuts
 
-1. Enable "Fog of War" in the settings section
-2. Adjust the reveal size slider to set the size of your "eraser"
-3. On the player screen, left-click and drag to reveal portions of the map
-4. Click "Reset Fog of War" button to cover everything again
-
-### Windows Explorer Integration
-
-1. Enable "Install Explorer context menu" option
-2. Right-click on any supported image file in Windows Explorer
-3. Select "Send to DM-Tool" to automatically load the image
+| Key | Action |
+|---|---|
+| F7 | Show exactly what the players see |
+| F8 | Black out the table |
+| F11 / Tab | Full screen / show toolbars in full screen |
+| Ctrl+Enter | Send prepared changes to the table |
+| Ctrl+Z / Ctrl+Y | Undo / redo |
+| V, K, B, R, P, Z | Select, map, brush, rectangle, polygon, room |
+| X | Switch between revealing and covering |
+| Mouse wheel | Brush size, map scale or image size, depending on the tool |
+| Ctrl+wheel, middle button | Zoom and pan your own view |
 
 ## Building from Source
 
@@ -86,7 +72,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## Acknowledgments
 
 - Built using WPF (Windows Presentation Foundation)
-- Uses [Hardcodet.NotifyIcon.Wpf](https://github.com/hardcodet/wpf-notifyicon) for system tray functionality
 
 ## Contributing
 

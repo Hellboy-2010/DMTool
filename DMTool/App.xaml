@@ -1,7 +1,8 @@
-﻿<Application x:Class="DMTool.App"
+<Application x:Class="DMTool.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:DMTool">
+             ShutdownMode="OnMainWindowClose">
     <Application.Resources>
+        <ResourceDictionary Source="Views/Theme.xaml"/>
     </Application.Resources>
 </Application>

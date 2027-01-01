@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace DMTool
+namespace DMTool.Core
 {
     /// <summary>
     /// Sorgt dafür, dass DMTool nur einmal läuft. Weitere Starts (z.B. über das
