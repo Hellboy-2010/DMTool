@@ -51,7 +51,9 @@
                                 <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}"/>
                             </TransformGroup>
                         </Grid.RenderTransform>
-                        <Image Source="{Binding Image}" Stretch="None"/>
+                        <!-- Feste Pixelgröße, damit die DPI-Angabe der Datei die Anzeigegröße nicht verändert -->
+                        <Image Source="{Binding Image}" Stretch="Fill"
+                               Width="{Binding Image.PixelWidth}" Height="{Binding Image.PixelHeight}"/>
                     </Grid>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>

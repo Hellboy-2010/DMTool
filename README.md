@@ -18,10 +18,10 @@ DMTool is a Windows application designed for dungeon masters and game masters to
 - Random positioning and rotation of images when added
 
 ### Fog of War
-- Selectively reveal portions of your maps to players
+- Covers the player screen and lets you selectively reveal what is underneath, such as a map shown in another program
 - Customizable reveal size for precise control
 - Reset fog option to start fresh
-- Works with any image you load
+- Images loaded in DMTool stay visible on top of the fog, so they work as tokens and handouts
 
 ### Additional Features
 - System tray integration to run in the background

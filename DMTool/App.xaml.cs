@@ -20,6 +20,7 @@ namespace DMTool
         private int _positionOffsetY = 0;
         private WinForms.NotifyIcon _notifyIcon;
         private MainWindow _mainWindow;
+        private bool _isPrimaryInstance;
         private static OverlayWindow _overlayWindow;
         public static OverlayWindow OverlayWindow => _overlayWindow;
         public static void ShutdownApplication()
@@ -36,6 +37,19 @@ namespace DMTool
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+
+            // Läuft DMTool bereits, die Dateien dorthin übergeben und diese Instanz beenden
+            _isPrimaryInstance = SingleInstance.TryBecomePrimary();
+            if (!_isPrimaryInstance)
+            {
+                if (!SingleInstance.SendToPrimary(e.Args))
+                {
+                    WPF.MessageBox.Show("DM Tool läuft bereits, antwortet aber nicht.",
+                                         "DM Tool", WPF.MessageBoxButton.OK, WPF.MessageBoxImage.Warning);
+                }
+                Shutdown();
+                return;
+            }
 
             // Laden der Einstellungen
             AppSettings.Load();
@@ -58,6 +72,9 @@ namespace DMTool
                 }
             }
 
+            // Dateien weiterer Starts (Explorer-Kontextmenü) entgegennehmen
+            SingleInstance.StartListening(files => Dispatcher.BeginInvoke(() => HandleFurtherStart(files)));
+
             // System-Tray-Icon erstellen
             InitializeNotifyIcon();
 
@@ -76,6 +93,22 @@ namespace DMTool
                 WPF.MessageBox.Show("Es wurde kein zweiter Bildschirm gefunden. Das Overlay wird auf dem Hauptbildschirm angezeigt.");
                 _overlayWindow = new OverlayWindow();
                 _overlayWindow.Show();
+            }
+        }
+
+        private void HandleFurtherStart(string[] files)
+        {
+            foreach (var file in files)
+            {
+                AddImage(file);
+            }
+
+            // Ohne Datei gestartet: das vorhandene Hauptfenster zeigen
+            if (files.Length == 0 && _mainWindow != null)
+            {
+                _mainWindow.Show();
+                _mainWindow.WindowState = WindowState.Normal;
+                _mainWindow.Activate();
             }
         }
 
@@ -151,7 +184,11 @@ namespace DMTool
                 _notifyIcon.Dispose();
             }
 
-            AppSettings.Save();
+            // Eine weitere Instanz hat keine Einstellungen geladen und darf sie nicht überschreiben
+            if (_isPrimaryInstance)
+            {
+                AppSettings.Save();
+            }
 
             base.OnExit(e);
         }
@@ -382,6 +419,16 @@ namespace DMTool
             }
         }
 
+        private static readonly string[] ContextMenuExtensions = { ".jpg", ".jpeg", ".png", ".bmp", ".gif" };
+
+        // Gilt unabhängig davon, welches Programm als Standard für den Dateityp eingestellt ist
+        private static string ContextMenuKey(string extension) =>
+            $@"Software\Classes\SystemFileAssociations\{extension}\shell\SendToDMTool";
+
+        // Speicherort früherer Versionen
+        private static string LegacyContextMenuKey(string extension) =>
+            $@"Software\Classes\{extension}\shell\SendToDMTool";
+
         public static void InstallContextMenu()
         {
             try
@@ -417,14 +464,18 @@ namespace DMTool
                     }
                 }
 
-                // JPEG
-                using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Classes\.jpg\shell\SendToDMTool"))
+                foreach (var extension in ContextMenuExtensions)
                 {
-                    key.SetValue("", "Sende an DM-Tool");
-                }
-                using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Classes\.jpg\shell\SendToDMTool\command"))
-                {
-                    key.SetValue("", $"\"{executablePath}\" \"%1\"");
+                    Registry.CurrentUser.DeleteSubKeyTree(LegacyContextMenuKey(extension), false);
+
+                    using (var key = Registry.CurrentUser.CreateSubKey(ContextMenuKey(extension)))
+                    {
+                        key.SetValue("", "Sende an DM-Tool");
+                    }
+                    using (var key = Registry.CurrentUser.CreateSubKey(ContextMenuKey(extension) + @"\command"))
+                    {
+                        key.SetValue("", $"\"{executablePath}\" \"%1\"");
+                    }
                 }
 
             }
@@ -444,11 +495,11 @@ namespace DMTool
         {
             try
             {
-                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\.jpg\shell\SendToDMTool", false);
-                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\.jpeg\shell\SendToDMTool", false);
-                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\.png\shell\SendToDMTool", false);
-                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\.bmp\shell\SendToDMTool", false);
-                Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\.gif\shell\SendToDMTool", false);
+                foreach (var extension in ContextMenuExtensions)
+                {
+                    Registry.CurrentUser.DeleteSubKeyTree(LegacyContextMenuKey(extension), false);
+                    Registry.CurrentUser.DeleteSubKeyTree(ContextMenuKey(extension), false);
+                }
             }
             catch (Exception ex)
             {

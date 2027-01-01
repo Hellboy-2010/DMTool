@@ -127,9 +127,6 @@ namespace DMTool
                 }
             };
 
-            // Overlay-Fenster auf zweiten Bildschirm positionieren
-            PositionWindowOnSecondaryScreen();
-
             // Initial Debug-Info aktualisieren
             UpdateDebugInfoIfEnabled();
 
@@ -143,7 +140,7 @@ namespace DMTool
         private void InitializeFogOfWar()
         {
             // Rechteck für den gesamten Bildschirm erstellen mit aktuellen Fenstermaßen
-            _fullScreenRect = new RectangleGeometry(new Rect(0, 0, Width, Height));
+            _fullScreenRect = new RectangleGeometry(new Rect(0, 0, ActualWidth, ActualHeight));
 
             // PathGeometry erstellen
             _combinedGeometry = new PathGeometry();
@@ -155,7 +152,7 @@ namespace DMTool
             FogRect.Clip = null;
 
             // Debug-Informationen
-            System.Diagnostics.Debug.WriteLine($"Fog of War initialisiert mit Größe: {Width}x{Height}");
+            System.Diagnostics.Debug.WriteLine($"Fog of War initialisiert mit Größe: {ActualWidth}x{ActualHeight}");
         }
 
         private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -274,7 +271,7 @@ namespace DMTool
             if (App.AppSettings.ShowDebugInfo)
             {
                 StringBuilder sb = new StringBuilder();
-                sb.AppendLine($"Fenster: {Width:F0} x {Height:F0}");
+                sb.AppendLine($"Fenster: {ActualWidth:F0} x {ActualHeight:F0}");
                 sb.AppendLine($"Fensterposition: ({Left:F0}, {Top:F0})");
                 sb.AppendLine($"Fog of War: {(App.AppSettings.EnableFogOfWar ? "Ein" : "Aus")}");
                 sb.AppendLine($"Position-Offsets: X={App.AppSettings.PositionOffsetX}, Y={App.AppSettings.PositionOffsetY}");
@@ -364,52 +361,30 @@ namespace DMTool
             UpdateDebugInfoIfEnabled();
         }
 
-        // Diese Methode sollte nach OnSourceInitialized oder in Loaded-Ereignis aufgerufen werden
-        private void EnsureFogCoversScreen()
-        {
-            // Beim Laden des Fensters muss sichergestellt werden, dass der Fog wirklich den ganzen Bildschirm abdeckt
-            WinForms.Screen currentScreen = WinForms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle);
-
-            System.Diagnostics.Debug.WriteLine($"Bildschirm für Fog of War: {currentScreen.DeviceName}");
-            System.Diagnostics.Debug.WriteLine($"Bildschirmgröße: {currentScreen.Bounds.Width}x{currentScreen.Bounds.Height}");
-            System.Diagnostics.Debug.WriteLine($"Aktuelle Fenstergröße: {Width}x{Height}");
-
-            // Sicherstellen, dass der Fog wirklich den kompletten Bildschirm abdeckt
-            if (Width < currentScreen.Bounds.Width || Height < currentScreen.Bounds.Height)
-            {
-                System.Diagnostics.Debug.WriteLine("Passe Fenstergröße an Bildschirmgröße an");
-                Width = currentScreen.Bounds.Width;
-                Height = currentScreen.Bounds.Height;
-
-                // Fog neu initialisieren mit korrekter Größe
-                InitializeFogOfWar();
-            }
-        }
-
         // Diese Methode wird am Ende des Konstruktors aufgerufen
         private void SetupFogOfWarWithScreenDetection()
         {
             // Fenster geladen Event hinzufügen
             this.Loaded += (s, e) =>
             {
-                System.Diagnostics.Debug.WriteLine("Overlay-Fenster geladen, überprüfe Fog of War-Abdeckung");
-                EnsureFogCoversScreen();
+                System.Diagnostics.Debug.WriteLine("Overlay-Fenster geladen, erstelle Kalibrierungsmarkierungen");
                 CreateCalibrationMarkers();
             };
 
-            // SourceInitialized nutzen, um sicherzustellen, dass wir den korrekten Handle haben
+            // Erst ab SourceInitialized gibt es ein Fenster-Handle, vorher bleibt SetWindowPos wirkungslos
             this.SourceInitialized += (s, e) =>
             {
-                System.Diagnostics.Debug.WriteLine("Overlay-Fenster SourceInitialized, überprüfe Fog of War-Abdeckung");
-                EnsureFogCoversScreen();
+                System.Diagnostics.Debug.WriteLine("Overlay-Fenster SourceInitialized, positioniere auf Zielbildschirm");
+                PositionWindowOnSecondaryScreen();
             };
 
             // Bei Größenänderung des Fensters
             this.SizeChanged += (s, e) =>
             {
-                System.Diagnostics.Debug.WriteLine($"Fenstergröße geändert auf {Width}x{Height}, aktualisiere Fog of War");
+                System.Diagnostics.Debug.WriteLine($"Fenstergröße geändert auf {ActualWidth}x{ActualHeight}, aktualisiere Fog of War");
                 InitializeFogOfWar();
                 CreateCalibrationMarkers();
+                UpdateDebugInfoIfEnabled();
             };
 
             // Bei Änderung der Offsets oder des Zielbildschirms die Fensterposition aktualisieren

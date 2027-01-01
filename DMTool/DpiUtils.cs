@@ -71,6 +71,10 @@ namespace DMTool
         {
             var helper = new WindowInteropHelper(window);
             SetWindowPos(helper.Handle, IntPtr.Zero, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
+
+            // Beim Wechsel auf einen Bildschirm mit anderer DPI skaliert WPF das Fenster um.
+            // Der zweite Aufruf stellt die gewünschte Größe wieder her.
+            SetWindowPos(helper.Handle, IntPtr.Zero, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
         }
         
         /// <summary>
